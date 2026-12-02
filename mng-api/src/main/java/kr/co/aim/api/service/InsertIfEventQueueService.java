@@ -944,6 +944,7 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                         orderLineNumber = "";
                         orderType = transportOrder.getTransportType();
                         galId =  transportOrder.getGalId();
+
                         if( ObjectUtils.isNotEmpty(portDef) ){
                             actualWorkStationId = portDef.getWorkCenterName();
                             actualLocationId = portDef.getLocationId();
@@ -961,11 +962,11 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                                 .orderId(orderId)
                                 .orderLineNumber(orderLineNumber)
                                 .orderType(orderType)
-                                .errorText(errorText)
                                 .actualWeight(vo.getActualWeight())
                                 .actualZoneName(vo.getActualZoneName())
                                 .actualLocationId(actualLocationId)
                                 .actualWorkStationId(actualWorkStationId)
+                                .errorText(resultMessage)
                                 .build();
                         ifEventQueueDtoList.add(dto);
                     }else if(StringUtils.equals(TransportOrderType.INBOUND.getValue(), transportOrder.getTransportType())){

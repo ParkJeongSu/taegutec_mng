@@ -59,9 +59,7 @@ public interface IdocJpaRepository extends JpaRepository<IdocEntity, Long>,IdocJ
     Long findNextAvailableLineId(@Param("minId") Long minId, @Param("maxId") Long maxId);
 
     // 2) 상대편 시스템 채번 대역 (500,000,000 ~ 999,999,999)
-    default Long findMaxLineIdForCreateOrder() {
-        return findNextAvailableLineId(500000000L, 999999999L);
-    }
+    //default Long findMaxLineIdForCreateOrder() {return findNextAvailableLineId(500000000L, 999999999L);}
 
 //    // 1) 내가 사용하는 시퀀스 채번 (1 ~ 499,999,999 대역)
 //    @Query(value = "SELECT NEXT VALUE FOR AIM_C_TST.IDOC_AIM FROM SYSIBM.SYSDUMMY1", nativeQuery = true)

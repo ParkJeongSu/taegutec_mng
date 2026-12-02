@@ -152,7 +152,7 @@ public class AutoInsertOutboundSimulator {
         String galId = String.valueOf(number);           // GAL ID
         String carrierId = insertAutoTest.getCarrierName();       // Carrier ID
         String carrierType = "TBD";     // Carrier Type
-        String zoneName = "";        // 창고 Zone Name
+        String zoneName = insertAutoTest.getZoneName();        // 창고 Zone Name
         String speed = insertAutoTest.getTravelProfile();           // 속도
         Integer orderPriority = 5;     // order의 우선순위
 

@@ -18,4 +18,9 @@ public class IdocJpaRepositoryImpl implements IdocJpaRepositoryCustom {
     public Long findMaxLineId() {
         return findNextLineId();
     }
+
+    @Override
+    public Long findMaxLineIdForCreateOrder() {
+        return db2SequenceProvider.getNextLineId("IDOC_GAL");
+    }
 }

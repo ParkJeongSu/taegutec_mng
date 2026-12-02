@@ -1,4 +1,5 @@
 package kr.co.aim.api.simulator;
+
 import kr.co.aim.api.dto.InsertAutoRelocationTestUpdateRequestDto;
 import kr.co.aim.api.dto.InsertAutoTestResultCreateRequestDto;
 import kr.co.aim.api.service.InsertAutoRelocationTestService;
@@ -43,122 +44,91 @@ public class AutoInsertRelocationSimulator {
     private final InsertAutoRelocationTestService insertAutoRelocationTestService;
     private final InsertAutoRelocationTestRepository insertAutoRelocationTestRepository;
     private final WcsCarrierRepository wcsCarrierRepository;
-    private final WcsShelfRepository  wcsShelfRepository;
+    private final WcsShelfRepository wcsShelfRepository;
 
     private final IdocJpaRepository idocJpaRepository;
     private final H2OrderMJpaRepository h2OrderMJpaRepository;
     private final H2OrderDJpaRepository h2OrderDJpaRepository;
 
     /**
-     * 10초마다 outbound 상태가 가능하다면 outbound 명령을 시작
+     * 10초마다 relocation 상태가 가능하다면 relocation 명령을 시작
      */
     @Scheduled(fixedRate = 10000)
     @SchedulerLock(name = "autoInsertRelocationSimulator",
             lockAtMostFor = "PT10S",
-            lockAtLeastFor = "PT0.9S") // 1초 주기에 맞춰 잠금이 풀리도록 0.9초 설정
+            lockAtLeastFor = "PT0.9S")
     public void autoInsertRelocationSimulator() {
-
-        // 최초 inbound 가능 상태가 된다면, InsertAutoTestResult 에 시작 상태로 만든다
-
         List<InsertAutoRelocationTest> insertAutoRelocationTests = insertAutoRelocationTestRepository.findAll();
-        for(InsertAutoRelocationTest insertAutoRelocationTest : insertAutoRelocationTests){
 
-            // wcs 캐리어 조회
-            Optional<WcsCarrier> optionalWcsCarrier = wcsCarrierRepository.findByCarrierNameAndFactoryName(insertAutoRelocationTest.getCarrierName(),"insert");
-            WcsCarrier wcsCarrier;
-            if(optionalWcsCarrier.isPresent()){
-                wcsCarrier = optionalWcsCarrier.get();
-            }
-            else{
+        for (InsertAutoRelocationTest insertAutoRelocationTest : insertAutoRelocationTests) {
+            Optional<WcsCarrier> optionalWcsCarrier = wcsCarrierRepository.findByCarrierNameAndFactoryName(
+                    insertAutoRelocationTest.getCarrierName(), "insert");
+            if (optionalWcsCarrier.isEmpty()) {
                 continue;
             }
+            WcsCarrier wcsCarrier = optionalWcsCarrier.get();
 
-            Optional<WcsShelf> optionalWcsShelf1 = wcsShelfRepository.findByFactoryNameAndStockerNameAndShelfName(
+            Optional<WcsShelf> optionalWcsShelf = wcsShelfRepository.findByFactoryNameAndStockerNameAndShelfName(
                     "insert",
-                    insertAutoRelocationTest.getWareHouseName1(),
+                    wcsCarrier.getCurrentEquipmentName(),
                     wcsCarrier.getCurrentPositionName()
             );
+            if (optionalWcsShelf.isEmpty()) {
+                continue;
+            }
+            WcsShelf wcsShelf = optionalWcsShelf.get();
 
-            // outbound 가능 상태 판단
-            WcsShelf wcsShelf;
-            if(optionalWcsShelf1.isPresent()){
-
-                if(StringUtils.equals(AutoTestState.RELOCATION_REQUESTED1.getValue(), insertAutoRelocationTest.getState())){
+            if (StringUtils.equals(insertAutoRelocationTest.getWareHouseName1(), wcsCarrier.getCurrentEquipmentName())) {
+                if (StringUtils.equals(AutoTestState.RELOCATION_REQUESTED1.getValue(), insertAutoRelocationTest.getState())) {
                     continue;
                 }
-                wcsShelf = optionalWcsShelf1.get();
-                // create insertAuto Test Result
-                InsertAutoTestResultCreateRequestDto dto =
-                        InsertAutoTestResultCreateRequestDto
-                                .builder()
-                                .autoTestId(insertAutoRelocationTest.getId())
-                                .state("success")
-                                .result("relocation1-completed")
-                                .build();
-                insertAutoTestService.addTestResult(insertAutoRelocationTest.getId(),dto);
 
-                InsertAutoRelocationTestUpdateRequestDto insertAutoRelocationTestUpdateRequestDto =
-                        InsertAutoRelocationTestUpdateRequestDto
-                                .builder()
-                                .wareHouseName1(insertAutoRelocationTest.getWareHouseName1())
-                                .wareHouseName2(insertAutoRelocationTest.getWareHouseName2())
-                                .zoneName1(insertAutoRelocationTest.getZoneName1())
-                                .zoneName2(insertAutoRelocationTest.getZoneName2())
-                                .carrierName(insertAutoRelocationTest.getCarrierName())
-                                .state(AutoTestState.RELOCATION_REQUESTED1.getValue())
-                                .build();
+                InsertAutoTestResultCreateRequestDto dto = InsertAutoTestResultCreateRequestDto.builder()
+                        .autoTestId(insertAutoRelocationTest.getId())
+                        .state("success")
+                        .result("relocation1-completed")
+                        .build();
+                insertAutoTestService.addTestResult(insertAutoRelocationTest.getId(), dto);
 
-                insertAutoRelocationTestService.updateAutoRelocationTest(insertAutoRelocationTest.getId(),insertAutoRelocationTestUpdateRequestDto);
+                InsertAutoRelocationTestUpdateRequestDto updateDto = InsertAutoRelocationTestUpdateRequestDto.builder()
+                        .wareHouseName1(insertAutoRelocationTest.getWareHouseName1())
+                        .wareHouseName2(insertAutoRelocationTest.getWareHouseName2())
+                        .zoneName1(insertAutoRelocationTest.getZoneName1())
+                        .zoneName2(insertAutoRelocationTest.getZoneName2())
+                        .carrierName(insertAutoRelocationTest.getCarrierName())
+                        .state(AutoTestState.RELOCATION_REQUESTED1.getValue())
+                        .build();
+                insertAutoRelocationTestService.updateAutoRelocationTest(insertAutoRelocationTest.getId(), updateDto);
 
-                // db2 create outbound order
-                createRelocation1(insertAutoRelocationTest,wcsShelf,wcsCarrier);
+                createRelocation1(insertAutoRelocationTest, wcsShelf, wcsCarrier);
                 continue;
             }
 
-            Optional<WcsShelf> optionalWcsShelf2 = wcsShelfRepository.findByFactoryNameAndStockerNameAndShelfName(
-                    "insert",
-                    insertAutoRelocationTest.getWareHouseName2(),
-                    wcsCarrier.getCurrentPositionName()
-            );
-
-            if(optionalWcsShelf2.isPresent()){
-
-                if(StringUtils.equals(AutoTestState.RELOCATION_REQUESTED2.getValue(), insertAutoRelocationTest.getState())){
+            if (StringUtils.equals(insertAutoRelocationTest.getWareHouseName2(), wcsCarrier.getCurrentEquipmentName())) {
+                if (StringUtils.equals(AutoTestState.RELOCATION_REQUESTED2.getValue(), insertAutoRelocationTest.getState())) {
                     continue;
                 }
-                wcsShelf = optionalWcsShelf2.get();
-                // create insertAuto Test Result
-                InsertAutoTestResultCreateRequestDto dto =
-                        InsertAutoTestResultCreateRequestDto
-                                .builder()
-                                .autoTestId(insertAutoRelocationTest.getId())
-                                .state("success")
-                                .result("relocation2-completed")
-                                .build();
-                insertAutoTestService.addTestResult(insertAutoRelocationTest.getId(),dto);
 
-                InsertAutoRelocationTestUpdateRequestDto insertAutoRelocationTestUpdateRequestDto =
-                        InsertAutoRelocationTestUpdateRequestDto
-                                .builder()
-                                .wareHouseName1(insertAutoRelocationTest.getWareHouseName1())
-                                .wareHouseName2(insertAutoRelocationTest.getWareHouseName2())
-                                .zoneName1(insertAutoRelocationTest.getZoneName1())
-                                .zoneName2(insertAutoRelocationTest.getZoneName2())
-                                .carrierName(insertAutoRelocationTest.getCarrierName())
-                                .state(AutoTestState.RELOCATION_REQUESTED2.getValue())
-                                .build();
+                InsertAutoTestResultCreateRequestDto dto = InsertAutoTestResultCreateRequestDto.builder()
+                        .autoTestId(insertAutoRelocationTest.getId())
+                        .state("success")
+                        .result("relocation2-completed")
+                        .build();
+                insertAutoTestService.addTestResult(insertAutoRelocationTest.getId(), dto);
 
-                insertAutoRelocationTestService.updateAutoRelocationTest(insertAutoRelocationTest.getId(),insertAutoRelocationTestUpdateRequestDto);
+                InsertAutoRelocationTestUpdateRequestDto updateDto = InsertAutoRelocationTestUpdateRequestDto.builder()
+                        .wareHouseName1(insertAutoRelocationTest.getWareHouseName1())
+                        .wareHouseName2(insertAutoRelocationTest.getWareHouseName2())
+                        .zoneName1(insertAutoRelocationTest.getZoneName1())
+                        .zoneName2(insertAutoRelocationTest.getZoneName2())
+                        .carrierName(insertAutoRelocationTest.getCarrierName())
+                        .state(AutoTestState.RELOCATION_REQUESTED2.getValue())
+                        .build();
+                insertAutoRelocationTestService.updateAutoRelocationTest(insertAutoRelocationTest.getId(), updateDto);
 
-                // db2 create outbound order
-                createRelocation2(insertAutoRelocationTest,wcsShelf,wcsCarrier);
-                continue;
+                createRelocation2(insertAutoRelocationTest, wcsShelf, wcsCarrier);
             }
-
-
-
         }
-
     }
 
     private IdocEntity buildBaseIdocForOrderCreate(LocalDateTime now, IdocTypeId idocTypeId) {
@@ -168,182 +138,100 @@ public class AutoInsertRelocationSimulator {
                 .state(IdocState.INITIAL.getValue())
                 .errorCode(IdocErrorCode.INIT.getValue())
                 .source(IdocMachine.GAL.getValue())
-                .destination( IdocMachine.MNG.getValue())
+                .destination(IdocMachine.MNG.getValue())
                 .dtimeCre(now)
                 .dtimeMod(now)
                 .modCnt(0)
                 .build();
     }
 
-
     @Transactional(value = "db2TransactionManager")
-    public void createRelocation1( InsertAutoRelocationTest insertAutoRelocationTest,WcsShelf wcsShelf, WcsCarrier wcsCarrier ){
-        Long maxOrderId = h2OrderMJpaRepository.findMaxOrderId();
-        String orderId = maxOrderId.toString();     // 생성 orderId
-        //String location = insertAutoTest.getInboundPortName();        // 넣는 위치
-        //String locationGroup = insertAutoTest.getWorkStationId();   // 넣는 위치 그룹
-        int number = ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000);
-        String galId = String.valueOf(number);           // GAL ID
-        String carrierId = insertAutoRelocationTest.getCarrierName();       // Carrier ID
-        String carrierType = "TBD";     // Carrier Type
-        Integer orderPriority = 5;     // order의 우선순위
-
-        LocalDateTime now = LocalDateTime.now().withNano(0);
-
-        String sourceZoneName = insertAutoRelocationTest.getZoneName1();
-        String targetZoneName = insertAutoRelocationTest.getZoneName2();
-
-        IdocEntity newIdoc = buildBaseIdocForOrderCreate(now,IdocTypeId.RELOCATION);
-        idocJpaRepository.save(newIdoc);
-
-        H2OrderMEntity h2OrderMEntity =
-                H2OrderMEntity
-                        .builder()
-                        .lineId(h2OrderMJpaRepository.findMaxLineId())
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("10")
-                        .bookCtrl("10")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderPrio(orderPriority)
-                        .cGalId(galId)
-                        .build();
-        h2OrderMJpaRepository.save(h2OrderMEntity);
-
-        Long h2orderDLineId = h2OrderDJpaRepository.findMaxLineId();
-
-        H2OrderDEntity sourceH2OrderDEntity =
-                H2OrderDEntity
-                        .builder()
-                        .lineId(h2orderDLineId)
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("40")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderLn(1L)
-                        .cCoId(carrierId)
-                        .cCoTy(carrierType)
-                        .cZone(sourceZoneName)
-                        .build();
-        h2OrderDJpaRepository.save(sourceH2OrderDEntity);
-
-        H2OrderDEntity targetH2OrderDEntity =
-                H2OrderDEntity
-                        .builder()
-                        .lineId(h2orderDLineId+1)
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("40")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderLn(1L)
-                        .cCoId(carrierId)
-                        .cCoTy(carrierType)
-                        .cZone(targetZoneName)
-                        .build();
-        h2OrderDJpaRepository.save(targetH2OrderDEntity);
+    public void createRelocation1(InsertAutoRelocationTest insertAutoRelocationTest, WcsShelf wcsShelf, WcsCarrier wcsCarrier) {
+        createRelocationOrder(
+                insertAutoRelocationTest.getCarrierName(),
+                insertAutoRelocationTest.getZoneName1(),
+                insertAutoRelocationTest.getZoneName2()
+        );
     }
 
     @Transactional(value = "db2TransactionManager")
-    public void createRelocation2( InsertAutoRelocationTest insertAutoRelocationTest,WcsShelf wcsShelf, WcsCarrier wcsCarrier ){
+    public void createRelocation2(InsertAutoRelocationTest insertAutoRelocationTest, WcsShelf wcsShelf, WcsCarrier wcsCarrier) {
+        createRelocationOrder(
+                insertAutoRelocationTest.getCarrierName(),
+                insertAutoRelocationTest.getZoneName2(),
+                insertAutoRelocationTest.getZoneName1()
+        );
+    }
+
+    private void createRelocationOrder(String carrierId, String sourceZoneName, String targetZoneName) {
         Long maxOrderId = h2OrderMJpaRepository.findMaxOrderId();
-        String orderId = maxOrderId.toString();     // 생성 orderId
-        //String location = insertAutoTest.getInboundPortName();        // 넣는 위치
-        //String locationGroup = insertAutoTest.getWorkStationId();   // 넣는 위치 그룹
+        String orderId = maxOrderId.toString();
         int number = ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000);
-        String galId = String.valueOf(number);           // GAL ID
-        String carrierId = insertAutoRelocationTest.getCarrierName();       // Carrier ID
-        String carrierType = "TBD";     // Carrier Type
-        Integer orderPriority = 5;     // order의 우선순위
+        String galId = String.valueOf(number);
+        String carrierType = "TBD";
+        Integer orderPriority = 5;
 
         LocalDateTime now = LocalDateTime.now().withNano(0);
 
-        String sourceZoneName = insertAutoRelocationTest.getZoneName2();
-        String targetZoneName = insertAutoRelocationTest.getZoneName1();
-
-        IdocEntity newIdoc = buildBaseIdocForOrderCreate(now,IdocTypeId.RELOCATION);
+        IdocEntity newIdoc = buildBaseIdocForOrderCreate(now, IdocTypeId.RELOCATION);
         idocJpaRepository.save(newIdoc);
 
-        H2OrderMEntity h2OrderMEntity =
-                H2OrderMEntity
-                        .builder()
-                        .lineId(h2OrderMJpaRepository.findMaxLineId())
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("10")
-                        .bookCtrl("10")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderPrio(orderPriority)
-                        .cGalId(galId)
-                        .build();
+        H2OrderMEntity h2OrderMEntity = H2OrderMEntity.builder()
+                .lineId(h2OrderMJpaRepository.findMaxLineId())
+                .idocId(newIdoc.getLineId())
+                .dtimeCre(now)
+                .dtimeMod(now)
+                .usrMod("SIMULATOR")
+                .pgmMod("SIMULATOR")
+                .modCnt(0)
+                .dataCode("10")
+                .bookCtrl("10")
+                .cClient("001")
+                .cOrderId(orderId)
+                .cOrderTy(TransportOrderType.RELOCATION.getValue())
+                .cOrderPrio(orderPriority)
+                .cGalId(galId)
+                .build();
         h2OrderMJpaRepository.save(h2OrderMEntity);
 
-        Long h2orderDLineId = h2OrderDJpaRepository.findMaxLineId();
-
-        H2OrderDEntity sourceH2OrderDEntity =
-                H2OrderDEntity
-                        .builder()
-                        .lineId(h2orderDLineId)
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("40")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderLn(1L)
-                        .cCoId(carrierId)
-                        .cCoTy(carrierType)
-                        .cZone(sourceZoneName)
-                        .build();
+        // Source H2ORDERD: H2ORDERD_L 시퀀스 1회차 호출
+        H2OrderDEntity sourceH2OrderDEntity = H2OrderDEntity.builder()
+                .lineId(h2OrderDJpaRepository.findMaxLineId())
+                .idocId(newIdoc.getLineId())
+                .dtimeCre(now)
+                .dtimeMod(now)
+                .usrMod("SIMULATOR")
+                .pgmMod("SIMULATOR")
+                .modCnt(0)
+                .dataCode("40")
+                .cClient("001")
+                .cOrderId(orderId)
+                .cOrderTy(TransportOrderType.RELOCATION.getValue())
+                .cOrderLn(1L)
+                .cCoId(carrierId)
+                .cCoTy(carrierType)
+                .cZone(sourceZoneName)
+                .build();
         h2OrderDJpaRepository.save(sourceH2OrderDEntity);
 
-        H2OrderDEntity targetH2OrderDEntity =
-                H2OrderDEntity
-                        .builder()
-                        .lineId(h2orderDLineId+1)
-                        .idocId(newIdoc.getLineId())
-                        .dtimeCre(now)
-                        .dtimeMod(now)
-                        .usrMod("SIMULATOR")
-                        .pgmMod("SIMULATOR")
-                        .modCnt(0)
-                        .dataCode("40")
-                        .cClient("001")
-                        .cOrderId(orderId)
-                        .cOrderTy(TransportOrderType.RELOCATION.getValue())
-                        .cOrderLn(1L)
-                        .cCoId(carrierId)
-                        .cCoTy(carrierType)
-                        .cZone(targetZoneName)
-                        .build();
+        // Target H2ORDERD: H2ORDERD_L 시퀀스 2회차 호출 (기존 +1 수동 증가 제거)
+        H2OrderDEntity targetH2OrderDEntity = H2OrderDEntity.builder()
+                .lineId(h2OrderDJpaRepository.findMaxLineId())
+                .idocId(newIdoc.getLineId())
+                .dtimeCre(now)
+                .dtimeMod(now)
+                .usrMod("SIMULATOR")
+                .pgmMod("SIMULATOR")
+                .modCnt(0)
+                .dataCode("40")
+                .cClient("001")
+                .cOrderId(orderId)
+                .cOrderTy(TransportOrderType.RELOCATION.getValue())
+                .cOrderLn(1L)
+                .cCoId(carrierId)
+                .cCoTy(carrierType)
+                .cZone(targetZoneName)
+                .build();
         h2OrderDJpaRepository.save(targetH2OrderDEntity);
     }
-
 }

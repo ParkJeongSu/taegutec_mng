@@ -142,7 +142,7 @@ public class TransportOrderDispatcherService {
         } else if (StringUtils.equals(TransportOrderType.RELOCATION.getValue(), transportType)) {
             sourcePositionTypeName = PositionTypeName.ZONE.getValue();
             destinationPositionTypeName = PositionTypeName.ZONE.getValue();
-            destinationZoneName = "";
+            destinationZoneName = order.getRequestedZoneName();
         } else if (StringUtils.equals(TransportOrderType.OUTBOUND.getValue(), transportType)) {
             List<String> detailPortTypes = List.of(DetailPortType.CRANE_BOTH_PND.getValue(), DetailPortType.CRANE_OUT_PND.getValue());
             List<String> portTypes = List.of(PortType.BOTH.getValue(), PortType.OUTPUT.getValue());
