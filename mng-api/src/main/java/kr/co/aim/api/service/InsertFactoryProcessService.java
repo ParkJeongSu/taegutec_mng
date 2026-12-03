@@ -596,6 +596,10 @@ public class InsertFactoryProcessService implements FactoryProcessStrategy {
 
         if(StringUtils.equals(PositionTypeName.PORT.getValue(),currentPositionType)){
             currentPortName = currentPositionName;
+        }else if(StringUtils.equals(PositionTypeName.CONVEYOR.getValue(),currentPositionType)){
+            currentPortName = currentPositionName;
+        }else{
+            currentPortName = currentPositionName;
         }
 
         TransactionInfo tx = TransactionInfo.now(messageName,messageOwner,resultMessage);

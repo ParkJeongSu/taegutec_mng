@@ -530,6 +530,53 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                                     .build();
                             ifEventQueueDtoList.add(dto2);
                         }
+                        else if(StringUtils.equals(DetailPortType.SCAN.getValue(),portDef.getDetailPortType())){
+                            errorText = reason.getMessage();
+
+                            eventType = GALTransportStatus.ERROR_TEXT.name();
+                            transactionCode = GALTransportStatus.ERROR_TEXT.getValue();
+
+                            List<String> detailPortTypes = new ArrayList<>();
+                            List<String> portTypes = new ArrayList<>();
+
+                            detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                            detailPortTypes.add(DetailPortType.INBOUND.getValue());
+
+                            portTypes.add(PortType.INPUT.getValue());
+                            String workStationId = "";
+                            if(StringUtils.isBlank(transportOrder.getWorkStationId())){
+                                workStationId = portDef.getWorkCenterName();
+                            }
+                            else{
+                                workStationId = transportOrder.getWorkStationId();
+                            }
+                            ;
+                            List<PortDef> sourcePortDefList = portDefRepository.findByWorkCenterNameAndDetailPortTypeInAndPortTypeIn(
+                                    workStationId,
+                                    detailPortTypes,
+                                    portTypes
+                            );
+
+                            PortDef sourcePortDef = sourcePortDefList.get(0);
+
+                            IfEventQueueDto dto1 = IfEventQueueDto
+                                    .builder()
+                                    .messageName(messageName)
+                                    .eventType(eventType)
+                                    .transactionCode(transactionCode)
+                                    .carrierName(carrierName)
+                                    .idocId(idocId)
+                                    .orderId(orderId)
+                                    .orderLineNumber(orderLineNumber)
+                                    .orderType(orderType)
+                                    .errorText(errorText)
+                                    .actualWeight(vo.getActualWeight())
+                                    .actualZoneName(vo.getActualZoneName())
+                                    .actualWorkStationId(sourcePortDef.getWorkCenterName())
+                                    .actualLocationId(sourcePortDef.getPortName())
+                                    .build();
+                            ifEventQueueDtoList.add(dto1);
+                        }
                         else {
                             errorText = reason.getMessage();
 
