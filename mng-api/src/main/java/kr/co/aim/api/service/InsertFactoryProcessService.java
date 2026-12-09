@@ -1128,31 +1128,32 @@ public class InsertFactoryProcessService implements FactoryProcessStrategy {
         }
 
         PortDef  portDef = optionalPortDef.get();
-
-        if(
-                StringUtils.equals(portDef.getDetailPortType(),DetailPortType.CRANE_BOTH_PND.getValue())
-                || StringUtils.equals(portDef.getDetailPortType(),DetailPortType.CRANE_OUT_PND.getValue())
-
-        ){
-            BaseMessage<CarrierDispatchRequestBody> reply = new BaseMessage<>();
-            reply.setTransactionId(message.getTransactionId());
-            reply.setMessageFrom(SystemName.MNG.getValue());
-            reply.setMessageOwner(SystemName.MNG.getValue());
-            reply.setMessageTo(SystemName.MNG.getValue());
-            reply.setEventTime(message.getEventTime());
-            reply.setResultMessage("");
-            reply.setResultCode(ResultCode.OK.getValue());
-            reply.setMessageName(MessageList.CARRIER_DISPATCH_REQUEST.getMessageName());
-
-            CarrierDispatchRequestBody body = CarrierDispatchRequestBody.builder()
-                    .equipmentName(equipmentName)
-                    .portName(portName)
-                    .build();
-            reply.setBody(body);
-            return reply;
-        }
-
         return null;
+
+//        if(
+//                StringUtils.equals(portDef.getDetailPortType(),DetailPortType.CRANE_BOTH_PND.getValue())
+//                || StringUtils.equals(portDef.getDetailPortType(),DetailPortType.CRANE_OUT_PND.getValue())
+//
+//        ){
+//            BaseMessage<CarrierDispatchRequestBody> reply = new BaseMessage<>();
+//            reply.setTransactionId(message.getTransactionId());
+//            reply.setMessageFrom(SystemName.MNG.getValue());
+//            reply.setMessageOwner(SystemName.MNG.getValue());
+//            reply.setMessageTo(SystemName.MNG.getValue());
+//            reply.setEventTime(message.getEventTime());
+//            reply.setResultMessage("");
+//            reply.setResultCode(ResultCode.OK.getValue());
+//            reply.setMessageName(MessageList.CARRIER_DISPATCH_REQUEST.getMessageName());
+//
+//            CarrierDispatchRequestBody body = CarrierDispatchRequestBody.builder()
+//                    .equipmentName(equipmentName)
+//                    .portName(portName)
+//                    .build();
+//            reply.setBody(body);
+//            return reply;
+//        }
+
+        //return null;
     }
 
     @Override

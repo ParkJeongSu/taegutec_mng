@@ -72,7 +72,9 @@ public class EquipmentDefRepositoryImpl implements EquipmentDefRepository {
     public Page<EquipmentDef> findEquipmentDefWithConditions(EquipmentDefSearchCondition condition, Pageable pageable) {
         JPAQuery<EquipmentDefEntity> query = queryFactory
                 .selectFrom(equipmentDefEntity)
-                .where(equipmentNameContains(condition.getEquipmentName()));
+                .where(
+                        equipmentNameContains(condition.getEquipmentName())
+                );
 
         query.orderBy(getOrderSpecifiers(pageable.getSort()));
 
