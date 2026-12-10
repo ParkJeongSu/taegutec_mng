@@ -6,6 +6,7 @@ import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.LotGroupChangeCommand;
 import kr.co.aim.domain.command.LotGroupCreateCommand;
 import kr.co.aim.domain.command.LotGroupSplitCommand;
+import kr.co.aim.domain.command.LotGroupUpdateCommand;
 import lombok.*;
 import org.apache.commons.lang3.ObjectUtils;
 
@@ -111,6 +112,20 @@ public class LotGroup implements HasTransactionInfo {
                     .eventComment(command.getTransactionInfo().eventComment())
                     .build();
         }
+    }
+
+    public LotGroup update(LotGroupUpdateCommand command) {
+        if (command.getLotGroupName() != null) setLotGroupName(command.getLotGroupName());
+        if (command.getOriginalLotGroupName() != null) setOriginalLotGroupName(command.getOriginalLotGroupName());
+        if (command.getLotGroupStatus() != null) setLotGroupStatus(command.getLotGroupStatus());
+        if (command.getItemId() != null) setItemId(command.getItemId());
+        if (command.getTotalQuantity() != null) setTotalQuantity(command.getTotalQuantity());
+        if (command.getHoldState() != null) setHoldState(command.getHoldState());
+        if (command.getReasonCode() != null) setReasonCode(command.getReasonCode());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        return this;
     }
 
     public LotGroup delete(TransactionInfo tx) {

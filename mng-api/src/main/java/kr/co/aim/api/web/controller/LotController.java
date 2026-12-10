@@ -2,6 +2,8 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import kr.co.aim.api.dto.LotCreateRequestDto;
+import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.api.service.LotService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
@@ -54,6 +56,46 @@ public class LotController {
         }
         Lot result = lotService.findById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Lot Carrier Mapping 등록")
+    @PostMapping("")
+    public ResponseEntity<Page<Lot>> createLot(@RequestBody LotCreateRequestDto dto) {
+        Lot created = lotService.createLot(dto);
+        return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(created), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Lot Carrier Mapping 수정")
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateLot(
+            @PathVariable("id") String id,
+            @RequestBody LotUpdateRequestDto dto
+    ) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Lot updated = lotService.updateLot(longId, dto);
+        return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(updated), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Lot Carrier Mapping 단건 삭제")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteLot(
+            @PathVariable("id") String id,
+            @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
+            @RequestParam(value = "eventComment", required = false, defaultValue = "Lot deleted") String eventComment
+    ) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        lotService.deleteLot(longId, eventUser, eventComment);
+        return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "Lot Carrier Mapping 복수 삭제")

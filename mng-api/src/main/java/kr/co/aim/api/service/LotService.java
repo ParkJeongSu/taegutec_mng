@@ -1,6 +1,10 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.api.dto.LotCreateRequestDto;
+import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
+import kr.co.aim.domain.command.LotCreateCommand;
+import kr.co.aim.domain.command.LotUpdateCommand;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.repository.LotRepository;
@@ -74,5 +78,132 @@ public class LotService {
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public List<Lot> findMantiTimeoutTargets(String state, LocalDateTime thresholdTime) {
         return lotRepository.findByMantiRequestStateAndMantiRequestTimeBeforeAndMantiReplyTimeIsNull(state, thresholdTime);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public Lot createLot(LotCreateRequestDto dto) {
+        if (dto == null || dto.getLotName() == null || dto.getLotName().trim().isEmpty()) {
+            throw new IllegalArgumentException("LOT 이름은 필수 입력 항목입니다.");
+        }
+
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "LotCreated";
+        String eventUser = (dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto.getEventComment() != null)
+                ? dto.getEventComment().trim() : "Lot created";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        LotCreateCommand command = LotCreateCommand.builder()
+                .transactionInfo(tx)
+                .lotName(dto.getLotName().trim())
+                .carrierName(dto.getCarrierName())
+                .orderId(dto.getOrderId())
+                .orderLineNumber(dto.getOrderLineNumber())
+                .productionOrderId(parseOptionalLong(dto.getProductionOrderId()))
+                .productionStatus(dto.getProductionStatus())
+                .processStatus(dto.getProcessStatus())
+                .quantity(dto.getQuantity())
+                .galQuantity(dto.getGalQuantity())
+                .mngKey(parseOptionalLong(dto.getMngKey()))
+                .jobStartTime(dto.getJobStartTime())
+                .jobEndTime(dto.getJobEndTime())
+                .mantiRequestState(dto.getMantiRequestState())
+                .mantiRequestTime(dto.getMantiRequestTime())
+                .mantiReplyTime(dto.getMantiReplyTime())
+                .rrnRequestState(dto.getRrnRequestState())
+                .rrnRequestTime(dto.getRrnRequestTime())
+                .rrnReplyTime(dto.getRrnReplyTime())
+                .holdState(dto.getHoldState())
+                .reasonCode(dto.getReasonCode())
+                .build();
+
+        Lot saved = lotRepository.save(Lot.create(command));
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(saved);
+        historyService.saveHistory(historyEntity);
+        return saved;
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public Lot updateLot(Long id, LotUpdateRequestDto dto) {
+        if (id == null || dto == null) {
+            throw new IllegalArgumentException("수정할 LOT ID 또는 정보가 유효하지 않습니다.");
+        }
+        Optional<Lot> optional = lotRepository.findById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 Lot이 존재하지 않습니다. ID: " + id);
+        }
+
+        Lot lot = optional.get();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "LotModified";
+        String eventUser = (dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto.getEventComment() != null)
+                ? dto.getEventComment().trim() : "Lot modified";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        LotUpdateCommand command = LotUpdateCommand.builder()
+                .transactionInfo(tx)
+                .carrierName(dto.getCarrierName())
+                .orderId(dto.getOrderId())
+                .orderLineNumber(dto.getOrderLineNumber())
+                .productionOrderId(parseOptionalLong(dto.getProductionOrderId()))
+                .seq(dto.getSeq())
+                .productionStatus(dto.getProductionStatus())
+                .processStatus(dto.getProcessStatus())
+                .quantity(dto.getQuantity())
+                .galQuantity(dto.getGalQuantity())
+                .mngKey(parseOptionalLong(dto.getMngKey()))
+                .validationTime(dto.getValidationTime())
+                .jobStartTime(dto.getJobStartTime())
+                .jobEndTime(dto.getJobEndTime())
+                .mantiRequestState(dto.getMantiRequestState())
+                .mantiRequestTime(dto.getMantiRequestTime())
+                .mantiReplyTime(dto.getMantiReplyTime())
+                .rrnRequestState(dto.getRrnRequestState())
+                .rrnRequestTime(dto.getRrnRequestTime())
+                .rrnReplyTime(dto.getRrnReplyTime())
+                .nextEquipmentName(dto.getNextEquipmentName())
+                .holdState(dto.getHoldState())
+                .reasonCode(dto.getReasonCode())
+                .build();
+
+        lot.update(command);
+        Lot updated = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(updated);
+        historyService.saveHistory(historyEntity);
+        return updated;
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void deleteLot(Long id, String eventUser, String eventComment) {
+        if (id == null) {
+            return;
+        }
+        Optional<Lot> optional = lotRepository.findById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("삭제할 대상 Lot이 존재하지 않습니다. ID: " + id);
+        }
+
+        Lot lot = optional.get();
+        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
+        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Lot deleted";
+        TransactionInfo tx = TransactionInfo.now("LotDeleted", user, comment);
+
+        lot.delete(tx);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
+
+        lotRepository.deleteById(id);
+    }
+
+    private Long parseOptionalLong(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return Long.parseLong(value.trim());
     }
 }

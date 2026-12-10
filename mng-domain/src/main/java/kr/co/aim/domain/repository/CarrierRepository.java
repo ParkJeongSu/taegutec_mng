@@ -63,4 +63,8 @@ public interface CarrierRepository {
     Page<Carrier> findCarrierByCondition(CarrierSearchCondition condition, Pageable pageable);
 
     Page<CarrierLotSearchResultDto> findCarrierLotByCondition(CarrierLotSearchCondition condition, Pageable pageable);
+
+    void deleteById(Long id);
+
+    List<Carrier> findAllById(List<Long> ids);
 }

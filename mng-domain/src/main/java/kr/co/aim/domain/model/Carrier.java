@@ -2,6 +2,7 @@ package kr.co.aim.domain.model;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.enums.CarrierCleanState;
 import kr.co.aim.common.handler.HasTransactionInfo;
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.*;
 import lombok.*;
 import org.apache.commons.lang3.ObjectUtils;
@@ -140,6 +141,43 @@ public class Carrier implements HasTransactionInfo {
         setZoneName(command.getZoneName());
         setPositionTypeName(command.getPositionType());
         setPositionName(command.getPositionName());
+    }
+
+    public Carrier update(CarrierUpdateCommand command) {
+        if (command.getCarrierDefName() != null) setCarrierDefName(command.getCarrierDefName());
+        if (command.getCarrierState() != null) setCarrierState(command.getCarrierState());
+        if (command.getEquipmentName() != null) setEquipmentName(command.getEquipmentName());
+        if (command.getPortName() != null) setPortName(command.getPortName());
+        if (command.getZoneName() != null) setZoneName(command.getZoneName());
+        if (command.getPositionTypeName() != null) setPositionTypeName(command.getPositionTypeName());
+        if (command.getPositionName() != null) setPositionName(command.getPositionName());
+        if (command.getCapacity() != null) setCapacity(command.getCapacity());
+        if (command.getCleanState() != null) setCleanState(command.getCleanState());
+        if (command.getTransportState() != null) setTransportState(command.getTransportState());
+        if (command.getTransportJobId() != null) setTransportJobId(command.getTransportJobId());
+        if (command.getHoldState() != null) setHoldState(command.getHoldState());
+        if (command.getReasonCode() != null) setReasonCode(command.getReasonCode());
+        if (command.getUseState() != null) setUseState(command.getUseState());
+        if (command.getUseCount() != null) setUseCount(command.getUseCount());
+        if (command.getUseCountPerClean() != null) setUseCountPerClean(command.getUseCountPerClean());
+        if (command.getCleanCount() != null) setCleanCount(command.getCleanCount());
+        if (command.getQuantity() != null) setQuantity(command.getQuantity());
+        if (command.getGalQuantity() != null) setGalQuantity(command.getGalQuantity());
+        if (command.getLastCleanTime() != null) setLastCleanTime(command.getLastCleanTime());
+        if (command.getInboundTime() != null) setInboundTime(command.getInboundTime());
+        if (command.getOutboundTime() != null) setOutboundTime(command.getOutboundTime());
+        if (command.getContainerType() != null) setContainerType(command.getContainerType());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        return this;
+    }
+
+    public Carrier delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.apply(tx);
+        }
+        return this;
     }
 
 }

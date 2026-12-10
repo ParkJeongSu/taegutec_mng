@@ -67,6 +67,11 @@ public class LotGroupRepositoryImpl implements LotGroupRepository {
     }
 
     @Override
+    public void deleteById(Long id) {
+        lotGroupJpaRepository.deleteById(id);
+    }
+
+    @Override
     public void deleteAllByIdInBatch(List<Long> ids) {
         lotGroupJpaRepository.deleteAllByIdInBatch(ids);
     }

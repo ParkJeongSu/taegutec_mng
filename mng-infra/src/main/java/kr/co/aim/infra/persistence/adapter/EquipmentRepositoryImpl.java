@@ -250,4 +250,22 @@ public class EquipmentRepositoryImpl implements EquipmentRepository {
     private BooleanExpression productionOrderIdEq(Long productionOrderId) {
         return productionOrderId != null ? equipmentEntity.productionOrderId.eq(productionOrderId) : null;
     }
+
+    @Override
+    public void deleteById(Long id) {
+        equipmentJpaRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Equipment> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<EquipmentEntity> entities = equipmentJpaRepository.findAllById(ids);
+        List<Equipment> result = new ArrayList<>();
+        for (EquipmentEntity entity : entities) {
+            result.add(equipmentMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

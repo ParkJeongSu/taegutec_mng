@@ -6,6 +6,7 @@ import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.enums.ProcessStatus;
 import kr.co.aim.common.enums.RRNRequestState;
 import kr.co.aim.common.handler.HasTransactionInfo;
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.*;
 import lombok.*;
 import org.apache.commons.lang3.ObjectUtils;
@@ -156,6 +157,48 @@ public class ProductionOrder implements HasTransactionInfo {
         setReleasedQuantity(getReleasedQuantity().subtract(command.getQuantity()));
         setEndedQuantity(getEndedQuantity().add(command.getQuantity()));
         setCompleteTime(command.getTransactionInfo().eventTime());
+    }
+
+    public ProductionOrder update(ProductionOrderUpdateCommand command) {
+        if (command.getLotName() != null) setLotName(command.getLotName());
+        if (command.getDescription() != null) setDescription(command.getDescription());
+        if (command.getItemName() != null) setItemName(command.getItemName());
+        if (command.getRecipeName() != null) setRecipeName(command.getRecipeName());
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getIdocId() != null) setIdocId(command.getIdocId());
+        if (command.getH2OrderDpLineId() != null) setH2OrderDpLineId(command.getH2OrderDpLineId());
+        if (command.getGalKey() != null) setGalKey(command.getGalKey());
+        if (command.getMngKey() != null) setMngKey(command.getMngKey());
+        if (command.getProductionOrderType() != null) setProductionOrderType(command.getProductionOrderType());
+        if (command.getProductionOrderState() != null) setProductionOrderState(command.getProductionOrderState());
+        if (command.getReportState() != null) setReportState(command.getReportState());
+        if (command.getHoldState() != null) setHoldState(command.getHoldState());
+        if (command.getReasonCode() != null) setReasonCode(command.getReasonCode());
+        if (command.getEquipmentName() != null) setEquipmentName(command.getEquipmentName());
+        if (command.getPlanQuantity() != null) setPlanQuantity(command.getPlanQuantity());
+        if (command.getReleasedQuantity() != null) setReleasedQuantity(command.getReleasedQuantity());
+        if (command.getStartedQuantity() != null) setStartedQuantity(command.getStartedQuantity());
+        if (command.getEndedQuantity() != null) setEndedQuantity(command.getEndedQuantity());
+        if (command.getScrappedQuantity() != null) setScrappedQuantity(command.getScrappedQuantity());
+        if (command.getMaterialLotName() != null) setMaterialLotName(command.getMaterialLotName());
+        if (command.getGalOrderId() != null) setGalOrderId(command.getGalOrderId());
+        if (command.getReleaseTime() != null) setReleaseTime(command.getReleaseTime());
+        if (command.getCompleteTime() != null) setCompleteTime(command.getCompleteTime());
+        if (command.getValidationTime() != null) setValidationTime(command.getValidationTime());
+        if (command.getReleaseUser() != null) setReleaseUser(command.getReleaseUser());
+        if (command.getCompleteUser() != null) setCompleteUser(command.getCompleteUser());
+        if (command.getDueDate() != null) setDueDate(command.getDueDate());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        return this;
+    }
+
+    public ProductionOrder delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.apply(tx);
+        }
+        return this;
     }
 
 }

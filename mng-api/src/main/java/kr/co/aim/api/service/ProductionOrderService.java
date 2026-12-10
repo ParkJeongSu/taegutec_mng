@@ -1,12 +1,16 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
+import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
 import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
+import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.common.enums.*;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.ProductionOrderCreateCommand;
+import kr.co.aim.domain.command.ProductionOrderUpdateCommand;
 import kr.co.aim.domain.command.ProductionOrderUpdateStateCommand;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.repository.ProductionOrderRepository;
@@ -224,6 +228,191 @@ public class ProductionOrderService {
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<EquipmentProductionCountResponse> getEquipmentProductionCounts(LocalDate targetDate, Pageable pageable) {
         return productionOrderRepository.getEquipmentProductionCounts(targetDate, pageable);
+    }
+
+    @Transactional(value = "mssqlTransactionManager", readOnly = true)
+    public ProductionOrder findProductionOrderById(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("조회할 ProductionOrder ID가 유효하지 않습니다.");
+        }
+        Optional<ProductionOrder> optional = productionOrderRepository.findById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("해당 ProductionOrder가 존재하지 않습니다. ID: " + id);
+        }
+        return optional.get();
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public ProductionOrder createProductionOrder(ProductionOrderCreateRequestDto dto) {
+        if (dto == null || dto.getOrderId() == null || dto.getOrderId().trim().isEmpty()) {
+            throw new IllegalArgumentException("오더 ID는 필수 입력 항목입니다.");
+        }
+
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ProductionOrderCreated";
+        String eventUser = (dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto.getEventComment() != null)
+                ? dto.getEventComment().trim() : "ProductionOrder created";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        ProductionOrderCreateCommand command = ProductionOrderCreateCommand.builder()
+                .transactionInfo(tx)
+                .orderId(dto.getOrderId().trim())
+                .orderLineNumber(dto.getOrderLineNumber())
+                .lotName(dto.getLotName())
+                .description(dto.getDescription())
+                .itemName(dto.getItemName())
+                .recipeName(dto.getRecipeName())
+                .carrierName(dto.getCarrierName())
+                .idocId(parseOptionalLong(dto.getIdocId()))
+                .h2OrderDpLineId(parseOptionalLong(dto.getH2OrderDpLineId()))
+                .galKey(dto.getGalKey())
+                .mngKey(parseOptionalLong(dto.getMngKey()))
+                .productionOrderType(dto.getProductionOrderType())
+                .productionOrderState(dto.getProductionOrderState())
+                .reportState(dto.getReportState())
+                .holdState(dto.getHoldState())
+                .reasonCode(dto.getReasonCode())
+                .equipmentName(dto.getEquipmentName())
+                .planQuantity(dto.getPlanQuantity())
+                .releasedQuantity(dto.getReleasedQuantity())
+                .startedQuantity(dto.getStartedQuantity())
+                .endedQuantity(dto.getEndedQuantity())
+                .scrappedQuantity(dto.getScrappedQuantity())
+                .materialLotName(dto.getMaterialLotName())
+                .galOrderId(dto.getGalOrderId())
+                .createTime(dto.getCreateTime() != null ? dto.getCreateTime() : tx.eventTime())
+                .releaseTime(dto.getReleaseTime())
+                .completeTime(dto.getCompleteTime())
+                .validationTime(dto.getValidationTime())
+                .createUser(dto.getCreateUser() != null ? dto.getCreateUser() : eventUser)
+                .releaseUser(dto.getReleaseUser())
+                .completeUser(dto.getCompleteUser())
+                .dueDate(dto.getDueDate())
+                .build();
+
+        ProductionOrder saved = productionOrderRepository.save(ProductionOrder.create(command));
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(saved);
+        historyService.saveHistory(historyEntity);
+        return saved;
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public ProductionOrder updateProductionOrder(Long id, ProductionOrderUpdateRequestDto dto) {
+        if (id == null || dto == null) {
+            throw new IllegalArgumentException("수정할 ProductionOrder ID 또는 정보가 유효하지 않습니다.");
+        }
+        Optional<ProductionOrder> optional = productionOrderRepository.findById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 ProductionOrder가 존재하지 않습니다. ID: " + id);
+        }
+
+        ProductionOrder order = optional.get();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ProductionOrderModified";
+        String eventUser = (dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto.getEventComment() != null)
+                ? dto.getEventComment().trim() : "ProductionOrder modified";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        ProductionOrderUpdateCommand command = ProductionOrderUpdateCommand.builder()
+                .transactionInfo(tx)
+                .lotName(dto.getLotName())
+                .description(dto.getDescription())
+                .itemName(dto.getItemName())
+                .recipeName(dto.getRecipeName())
+                .carrierName(dto.getCarrierName())
+                .idocId(parseOptionalLong(dto.getIdocId()))
+                .h2OrderDpLineId(parseOptionalLong(dto.getH2OrderDpLineId()))
+                .galKey(dto.getGalKey())
+                .mngKey(parseOptionalLong(dto.getMngKey()))
+                .productionOrderType(dto.getProductionOrderType())
+                .productionOrderState(dto.getProductionOrderState())
+                .reportState(dto.getReportState())
+                .holdState(dto.getHoldState())
+                .reasonCode(dto.getReasonCode())
+                .equipmentName(dto.getEquipmentName())
+                .planQuantity(dto.getPlanQuantity())
+                .releasedQuantity(dto.getReleasedQuantity())
+                .startedQuantity(dto.getStartedQuantity())
+                .endedQuantity(dto.getEndedQuantity())
+                .scrappedQuantity(dto.getScrappedQuantity())
+                .materialLotName(dto.getMaterialLotName())
+                .galOrderId(dto.getGalOrderId())
+                .releaseTime(dto.getReleaseTime())
+                .completeTime(dto.getCompleteTime())
+                .validationTime(dto.getValidationTime())
+                .releaseUser(dto.getReleaseUser())
+                .completeUser(dto.getCompleteUser())
+                .dueDate(dto.getDueDate())
+                .build();
+
+        order.update(command);
+        ProductionOrder updated = productionOrderRepository.save(order);
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(updated);
+        historyService.saveHistory(historyEntity);
+        return updated;
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void deleteProductionOrder(Long id, String eventUser, String eventComment) {
+        if (id == null) {
+            return;
+        }
+        Optional<ProductionOrder> optional = productionOrderRepository.findById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("삭제할 대상 ProductionOrder가 존재하지 않습니다. ID: " + id);
+        }
+
+        ProductionOrder order = optional.get();
+        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
+        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "ProductionOrder deleted";
+        TransactionInfo tx = TransactionInfo.now("ProductionOrderDeleted", user, comment);
+
+        order.delete(tx);
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(order);
+        historyService.saveHistory(historyEntity);
+
+        productionOrderRepository.deleteById(id);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void deleteProductionOrders(List<Long> ids, ProductionOrderDeleteRequestDto dto) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        List<ProductionOrder> targets = productionOrderRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ProductionOrderDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch ProductionOrders deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (ProductionOrder target : targets) {
+            target.delete(tx);
+            ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
+        productionOrderRepository.deleteAllByIdInBatch(ids);
+    }
+
+    private Long parseOptionalLong(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        return Long.parseLong(value.trim());
     }
 
 

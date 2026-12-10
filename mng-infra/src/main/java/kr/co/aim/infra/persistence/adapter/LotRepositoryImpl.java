@@ -99,6 +99,11 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
+    public void deleteById(Long id) {
+        jpaRepository.deleteById(id);
+    }
+
+    @Override
     public void deleteAllByIdInBatch(List<Long> ids) {
         jpaRepository.deleteAllByIdInBatch(ids);
     }

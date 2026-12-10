@@ -598,6 +598,22 @@ public class CarrierRepositoryImpl implements CarrierRepository {
         return StringUtils.hasText(lotReasonCode) ? lotGroupEntity.reasonCode.contains(lotReasonCode) : null;
     }
 
+    @Override
+    public void deleteById(Long id) {
+        carrierJpaRepository.deleteById(id);
+    }
 
+    @Override
+    public List<Carrier> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<CarrierEntity> entities = carrierJpaRepository.findAllById(ids);
+        List<Carrier> result = new ArrayList<>();
+        for (CarrierEntity entity : entities) {
+            result.add(carrierMapper.toDomain(entity));
+        }
+        return result;
+    }
 
 }

@@ -3,8 +3,11 @@ package kr.co.aim.api.web.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
+import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.service.ProductionOrderService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
+import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.model.*;
@@ -16,17 +19,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 @Tag(name = "MNG ProductionOrder 관리", description = "MNG order관련 API")
 @RestController
@@ -95,6 +100,77 @@ public class ProductionOrderController {
         LocalDate date = (targetDate != null) ? targetDate : LocalDate.now();
         Page<EquipmentProductionCountResponse> result = productionOrderService.getEquipmentProductionCounts(date, pageable);
         return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Production Order 단건 조회", description = "ID 기준 Production Order 단건 상세 조회")
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getProductionOrderById(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ProductionOrder result = productionOrderService.findProductionOrderById(longId);
+        return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Production Order 등록", description = "신규 Production Order 등록 및 PRODUCTION_ORDER_HISTORY 이력 적재")
+    @PostMapping("")
+    public ResponseEntity<Page<ProductionOrder>> createProductionOrder(@RequestBody ProductionOrderCreateRequestDto dto) {
+        ProductionOrder created = productionOrderService.createProductionOrder(dto);
+        return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(created), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Production Order 수정", description = "ID 기준 Production Order 정보 수정 및 PRODUCTION_ORDER_HISTORY 이력 적재")
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateProductionOrder(
+            @PathVariable("id") String id,
+            @RequestBody ProductionOrderUpdateRequestDto dto
+    ) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ProductionOrder updated = productionOrderService.updateProductionOrder(longId, dto);
+        return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(updated), PageRequest.of(0, 1), 1));
+    }
+
+    @Operation(summary = "Production Order 단건 삭제", description = "ID 기준 Production Order 단건 삭제 및 PRODUCTION_ORDER_HISTORY 삭제 이력 적재")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteProductionOrder(
+            @PathVariable("id") String id,
+            @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
+            @RequestParam(value = "eventComment", required = false, defaultValue = "ProductionOrder deleted") String eventComment
+    ) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.deleteProductionOrder(longId, eventUser, eventComment);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Production Order 복수 삭제", description = "선택된 ID 목록 일괄 삭제 및 PRODUCTION_ORDER_HISTORY 삭제 이력 적재")
+    @DeleteMapping("/batch-delete")
+    public ResponseEntity<String> deleteProductionOrders(@RequestBody ProductionOrderDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        productionOrderService.deleteProductionOrders(longIds, dto);
+        return ResponseEntity.ok("SUCCESS");
     }
 
 

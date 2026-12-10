@@ -15,6 +15,7 @@ public interface LotGroupRepository {
     Optional<LotGroup> findById(Long id);
     Optional<LotGroup> findByLotGroupName(String lotGroupName);
     LotGroup save(LotGroup lot);
+    void deleteById(Long id);
     void deleteAllByIdInBatch(List<Long> ids);
     List<LotGroupHistory> findLotGroupHistoryByPeriod(LocalDateTime start, LocalDateTime end);
     Page<LotGroup> findLotGroupWithConditions(LotGroupSearchCondition condition, Pageable pageable);

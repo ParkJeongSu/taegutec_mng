@@ -863,4 +863,22 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
         }
         return null;
     }
+
+    @Override
+    public void deleteById(Long id) {
+        productionOrderJpaRepository.deleteById(id);
+    }
+
+    @Override
+    public List<ProductionOrder> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ProductionOrderEntity> entities = productionOrderJpaRepository.findAllById(ids);
+        List<ProductionOrder> result = new ArrayList<>();
+        for (ProductionOrderEntity entity : entities) {
+            result.add(productionOrderMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

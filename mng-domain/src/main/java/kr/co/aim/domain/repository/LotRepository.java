@@ -20,6 +20,7 @@ public interface LotRepository {
     List<Lot> findByOrderIdAndOrderLineNumber(String orderId, String orderLineNumber);
     List<Lot> findByMngKey(Long mngKey);
     Lot save(Lot mapping);
+    void deleteById(Long id);
     void deleteAllByIdInBatch(List<Long> ids);
     List<LotHistory> findHistoryByPeriod(LocalDateTime start, LocalDateTime end);
     List<Lot> findByMantiRequestStateAndMantiRequestTimeBeforeAndMantiReplyTimeIsNull(

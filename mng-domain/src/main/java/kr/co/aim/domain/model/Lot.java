@@ -172,6 +172,35 @@ public class Lot implements HasTransactionInfo {
         setRrnReplyTime(null);
     }
 
+    public Lot update(LotUpdateCommand command) {
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getOrderId() != null) setOrderId(command.getOrderId());
+        if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
+        if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());
+        if (command.getSeq() != null) setSeq(command.getSeq());
+        if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
+        if (command.getProcessStatus() != null) setProcessStatus(command.getProcessStatus());
+        if (command.getQuantity() != null) setQuantity(command.getQuantity());
+        if (command.getGalQuantity() != null) setGalQuantity(command.getGalQuantity());
+        if (command.getMngKey() != null) setMngKey(command.getMngKey());
+        if (command.getValidationTime() != null) setValidationTime(command.getValidationTime());
+        if (command.getJobStartTime() != null) setJobStartTime(command.getJobStartTime());
+        if (command.getJobEndTime() != null) setJobEndTime(command.getJobEndTime());
+        if (command.getMantiRequestState() != null) setMantiRequestState(command.getMantiRequestState());
+        if (command.getMantiRequestTime() != null) setMantiRequestTime(command.getMantiRequestTime());
+        if (command.getMantiReplyTime() != null) setMantiReplyTime(command.getMantiReplyTime());
+        if (command.getRrnRequestState() != null) setRrnRequestState(command.getRrnRequestState());
+        if (command.getRrnRequestTime() != null) setRrnRequestTime(command.getRrnRequestTime());
+        if (command.getRrnReplyTime() != null) setRrnReplyTime(command.getRrnReplyTime());
+        if (command.getNextEquipmentName() != null) setNextEquipmentName(command.getNextEquipmentName());
+        if (command.getHoldState() != null) setHoldState(command.getHoldState());
+        if (command.getReasonCode() != null) setReasonCode(command.getReasonCode());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        return this;
+    }
+
     public Lot delete(TransactionInfo tx) {
         if (tx != null) {
             this.setEventName(tx.eventName());

@@ -84,4 +84,8 @@ public interface ProductionOrderRepository {
 
     // ✨ 요구사항 2: 금일 설비별 수량 집계 (페이징)
     Page<EquipmentProductionCountResponse> getEquipmentProductionCounts(LocalDate targetDate, Pageable pageable);
+
+    void deleteById(Long id);
+
+    List<ProductionOrder> findAllById(List<Long> ids);
 }

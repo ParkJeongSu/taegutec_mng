@@ -48,4 +48,8 @@ public interface EquipmentRepository {
     void deleteAllByIdInBatch(List<Long>ids);
 
     List<EquipmentHistory> findEquipmentHistoryByPeriod(LocalDateTime start, LocalDateTime end);
+
+    void deleteById(Long id);
+
+    List<Equipment> findAllById(List<Long> ids);
 }
