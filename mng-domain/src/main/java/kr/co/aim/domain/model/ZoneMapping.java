@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class ZoneMapping implements HasTransactionInfo {
     private Long id;
-    private Long zoneId;
+    private String zoneName;
+    private String itemName;
     private String orderLineNumber;
     private String eventName;
     private LocalDateTime eventTime;
@@ -26,7 +27,8 @@ public class ZoneMapping implements HasTransactionInfo {
     public static ZoneMapping create(ZoneMappingCreateCommand command) {
         ZoneMapping zoneMapping = ZoneMapping.builder()
                 .id(TsidUtils.nextId())
-                .zoneId(command.getZoneId())
+                .zoneName(command.getZoneName())
+                .itemName(command.getItemName())
                 .orderLineNumber(command.getOrderLineNumber())
                 .build();
 
@@ -40,8 +42,11 @@ public class ZoneMapping implements HasTransactionInfo {
     }
 
     public ZoneMapping update(ZoneMappingUpdateCommand command) {
-        if (command.getZoneId() != null) {
-            setZoneId(command.getZoneId());
+        if (command.getZoneName() != null) {
+            setZoneName(command.getZoneName());
+        }
+        if (command.getItemName() != null) {
+            setItemName(command.getItemName());
         }
         if (command.getOrderLineNumber() != null) {
             setOrderLineNumber(command.getOrderLineNumber());

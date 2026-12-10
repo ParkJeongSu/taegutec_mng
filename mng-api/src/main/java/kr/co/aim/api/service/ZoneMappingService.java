@@ -70,8 +70,8 @@ public class ZoneMappingService {
         if (dto == null) {
             throw new IllegalArgumentException("존 매핑(ZONE_MAPPING) 등록 정보가 유효하지 않습니다.");
         }
-        if (dto.getZoneId() == null) {
-            throw new IllegalArgumentException("존 ID은(는) 필수 입력 항목입니다.");
+        if (dto.getZoneName() == null || dto.getZoneName().trim().isEmpty()) {
+            throw new IllegalArgumentException("존 이름은(는) 필수 입력 항목입니다.");
         }
         if (dto.getOrderLineNumber() == null || dto.getOrderLineNumber().trim().isEmpty()) {
             throw new IllegalArgumentException("오더 라인 번호은(는) 필수 입력 항목입니다.");
@@ -100,6 +100,13 @@ public class ZoneMappingService {
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
+        String zoneName = dto.getZoneName().trim();
+
+        String itemName = null;
+        if (dto.getItemName() != null) {
+            itemName = dto.getItemName().trim();
+        }
+
         String orderLineNumber = null;
         if (dto.getOrderLineNumber() != null) {
             orderLineNumber = dto.getOrderLineNumber().trim();
@@ -107,7 +114,8 @@ public class ZoneMappingService {
 
         ZoneMappingCreateCommand command = ZoneMappingCreateCommand.builder()
                 .transactionInfo(tx)
-                .zoneId(dto.getZoneId())
+                .zoneName(zoneName)
+                .itemName(itemName)
                 .orderLineNumber(orderLineNumber)
                 .build();
 
@@ -164,6 +172,16 @@ public class ZoneMappingService {
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
+        String zoneName = null;
+        if (dto.getZoneName() != null) {
+            zoneName = dto.getZoneName().trim();
+        }
+
+        String itemName = null;
+        if (dto.getItemName() != null) {
+            itemName = dto.getItemName().trim();
+        }
+
         String orderLineNumber = null;
         if (dto.getOrderLineNumber() != null) {
             orderLineNumber = dto.getOrderLineNumber().trim();
@@ -171,7 +189,8 @@ public class ZoneMappingService {
 
         ZoneMappingUpdateCommand command = ZoneMappingUpdateCommand.builder()
                 .transactionInfo(tx)
-                .zoneId(dto.getZoneId())
+                .zoneName(zoneName)
+                .itemName(itemName)
                 .orderLineNumber(orderLineNumber)
                 .build();
 

@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 @Builder
 public class ZoneMappingCreateCommand {
     private final TransactionInfo transactionInfo;
-    private final Long zoneId;
+    private final String zoneName;
+    private final String itemName;
     private final String orderLineNumber;
 }

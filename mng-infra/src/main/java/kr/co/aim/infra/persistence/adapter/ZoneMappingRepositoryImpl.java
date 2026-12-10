@@ -83,7 +83,8 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
                 .select(zoneMappingEntity)
                 .from(zoneMappingEntity)
                 .where(
-                        zoneIdEq(condition.getZoneId()),
+                        zoneNameContains(condition.getZoneName()),
+                        itemNameContains(condition.getItemName()),
                         orderLineNumberContains(condition.getOrderLineNumber()),
                         eventNameContains(condition.getEventName()),
                         eventUserContains(condition.getEventUser())
@@ -111,7 +112,8 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
                     .select(zoneMappingEntity.count())
                     .from(zoneMappingEntity)
                     .where(
-                            zoneIdEq(condition.getZoneId()),
+                            zoneNameContains(condition.getZoneName()),
+                            itemNameContains(condition.getItemName()),
                             orderLineNumberContains(condition.getOrderLineNumber()),
                             eventNameContains(condition.getEventName()),
                             eventUserContains(condition.getEventUser())
@@ -144,8 +146,12 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
         return orders.toArray(new OrderSpecifier[0]);
     }
 
-    private BooleanExpression zoneIdEq(Long zoneId) {
-        return zoneId != null ? zoneMappingEntity.zoneId.eq(zoneId) : null;
+    private BooleanExpression zoneNameContains(String zoneName) {
+        return StringUtils.hasText(zoneName) ? zoneMappingEntity.zoneName.contains(zoneName) : null;
+    }
+
+    private BooleanExpression itemNameContains(String itemName) {
+        return StringUtils.hasText(itemName) ? zoneMappingEntity.itemName.contains(itemName) : null;
     }
 
     private BooleanExpression orderLineNumberContains(String orderLineNumber) {

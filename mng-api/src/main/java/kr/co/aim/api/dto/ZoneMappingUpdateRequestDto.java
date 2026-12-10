@@ -18,8 +18,11 @@ public class ZoneMappingUpdateRequestDto {
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
     private String id;
 
-    @Schema(description = "존 ID", example = "877810665130787535")
-    private Long zoneId;
+    @Schema(description = "존 이름", example = "ZONE-01")
+    private String zoneName;
+
+    @Schema(description = "아이템 이름", example = "ITEM-01")
+    private String itemName;
 
     @Schema(description = "오더 라인 번호", example = "0010")
     private String orderLineNumber;

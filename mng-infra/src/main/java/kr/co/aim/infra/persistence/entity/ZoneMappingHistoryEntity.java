@@ -23,8 +23,11 @@ public class ZoneMappingHistoryEntity implements IBaseHistoryEntity {
     @Column(name = "ID")
     private Long id;
 
-    @Column(name = "ZONE_ID")
-    private Long zoneId;
+    @Column(name = "ZONE_NAME", length = 40)
+    private String zoneName;
+
+    @Column(name = "ITEM_NAME", length = 40)
+    private String itemName;
 
     @Column(name = "ORDER_LINE_NUMBER")
     private String orderLineNumber;

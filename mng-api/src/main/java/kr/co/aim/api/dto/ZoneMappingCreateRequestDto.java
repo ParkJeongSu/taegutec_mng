@@ -15,8 +15,11 @@ import lombok.Setter;
 @Schema(description = "존 매핑(ZONE_MAPPING) 생성 요청 DTO")
 public class ZoneMappingCreateRequestDto {
 
-    @Schema(description = "존 ID", example = "877810665130787535", requiredMode = Schema.RequiredMode.REQUIRED)
-    private Long zoneId;
+    @Schema(description = "존 이름", example = "ZONE-01", requiredMode = Schema.RequiredMode.REQUIRED)
+    private String zoneName;
+
+    @Schema(description = "아이템 이름", example = "ITEM-01")
+    private String itemName;
 
     @Schema(description = "오더 라인 번호", example = "0010", requiredMode = Schema.RequiredMode.REQUIRED)
     private String orderLineNumber;
