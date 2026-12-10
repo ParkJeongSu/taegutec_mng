@@ -18,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -68,8 +69,19 @@ public class EquipmentDefController {
 
     @Operation(summary = "Equipment Def 복수 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteEquipmentDefs(@RequestBody List<Long> ids) {
-        equipmentDefService.deleteEquipmentDefs(ids);
+    public ResponseEntity<String> deleteEquipmentDefs(@RequestBody List<String> ids) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (ids != null) {
+            try {
+                for (String id : ids) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        equipmentDefService.deleteEquipmentDefs(longIds);
         return ResponseEntity.ok("SUCCESS");
     }
 }

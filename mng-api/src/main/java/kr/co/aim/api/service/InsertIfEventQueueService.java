@@ -464,6 +464,13 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
             if(optionalTransportJob.isPresent()){
 
                 if(CollectionUtils.isNotEmpty(reasonList)){
+                    boolean containHeight = false;
+                    for(TransportCancelReasonVo reason : reasonList){
+                        String code = reason.getCode();
+                        if (StringUtils.contains(code, "HEIGHT")) {
+                            containHeight = true;
+                        }
+                    }
 
                     TransportJob transportJob = optionalTransportJob.get();
                     Optional<TransportOrder> optionalTransportOrder = transportOrderRepository.findByTransportOrderId(transportJob.getOrderId());
@@ -578,72 +585,119 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                             ifEventQueueDtoList.add(dto1);
                         }
                         else {
-                            errorText = reason.getMessage();
+                            if(containHeight){
+                                errorText = reason.getMessage();
 
-                            eventType = GALTransportStatus.ERROR_TEXT.name();
-                            transactionCode = GALTransportStatus.ERROR_TEXT.getValue();
+                                eventType = GALTransportStatus.ERROR_TEXT.name();
+                                transactionCode = GALTransportStatus.ERROR_TEXT.getValue();
 
-                            List<String> detailPortTypes = new ArrayList<>();
-                            List<String> portTypes = new ArrayList<>();
+                                List<String> detailPortTypes = new ArrayList<>();
+                                List<String> portTypes = new ArrayList<>();
 
-                            detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
-                            detailPortTypes.add(DetailPortType.INBOUND.getValue());
+                                detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                                detailPortTypes.add(DetailPortType.INBOUND.getValue());
 
-                            portTypes.add(PortType.INPUT.getValue());
-                            String workStationId = "";
-                            if(StringUtils.isBlank(transportOrder.getWorkStationId())){
-                                workStationId = portDef.getWorkCenterName();
+                                portTypes.add(PortType.INPUT.getValue());
+                                String workStationId = "";
+                                if(StringUtils.isBlank(transportOrder.getWorkStationId())){
+                                    workStationId = portDef.getWorkCenterName();
+                                }
+                                else{
+                                    workStationId = transportOrder.getWorkStationId();
+                                }
+                                ;
+                                List<PortDef> sourcePortDefList = portDefRepository.findByWorkCenterNameAndDetailPortTypeInAndPortTypeIn(
+                                        workStationId,
+                                        detailPortTypes,
+                                        portTypes
+                                );
+
+                                PortDef sourcePortDef = sourcePortDefList.get(0);
+
+                                IfEventQueueDto dto1 = IfEventQueueDto
+                                        .builder()
+                                        .messageName(messageName)
+                                        .eventType(eventType)
+                                        .transactionCode(transactionCode)
+                                        .carrierName(carrierName)
+                                        .idocId(idocId)
+                                        .orderId(orderId)
+                                        .orderLineNumber(orderLineNumber)
+                                        .orderType(orderType)
+                                        .errorText(errorText)
+                                        .actualWeight(vo.getActualWeight())
+                                        .actualZoneName(vo.getActualZoneName())
+                                        .actualWorkStationId(sourcePortDef.getWorkCenterName())
+                                        .actualLocationId(sourcePortDef.getPortName())
+                                        .build();
+                                ifEventQueueDtoList.add(dto1);
                             }
                             else{
-                                workStationId = transportOrder.getWorkStationId();
+                                errorText = reason.getMessage();
+
+                                eventType = GALTransportStatus.ERROR_TEXT.name();
+                                transactionCode = GALTransportStatus.ERROR_TEXT.getValue();
+
+                                List<String> detailPortTypes = new ArrayList<>();
+                                List<String> portTypes = new ArrayList<>();
+
+                                detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                                detailPortTypes.add(DetailPortType.INBOUND.getValue());
+
+                                portTypes.add(PortType.INPUT.getValue());
+                                String workStationId = "";
+                                if(StringUtils.isBlank(transportOrder.getWorkStationId())){
+                                    workStationId = portDef.getWorkCenterName();
+                                }
+                                else{
+                                    workStationId = transportOrder.getWorkStationId();
+                                }
+                                ;
+                                List<PortDef> sourcePortDefList = portDefRepository.findByWorkCenterNameAndDetailPortTypeInAndPortTypeIn(
+                                        workStationId,
+                                        detailPortTypes,
+                                        portTypes
+                                );
+
+                                PortDef sourcePortDef = sourcePortDefList.get(0);
+
+                                IfEventQueueDto dto1 = IfEventQueueDto
+                                        .builder()
+                                        .messageName(messageName)
+                                        .eventType(eventType)
+                                        .transactionCode(transactionCode)
+                                        .carrierName(carrierName)
+                                        .idocId(idocId)
+                                        .orderId(orderId)
+                                        .orderLineNumber(orderLineNumber)
+                                        .orderType(orderType)
+                                        .errorText(errorText)
+                                        .actualWeight(vo.getActualWeight())
+                                        .actualZoneName(vo.getActualZoneName())
+                                        .actualWorkStationId(sourcePortDef.getWorkCenterName())
+                                        .actualLocationId(sourcePortDef.getPortName())
+                                        .build();
+                                ifEventQueueDtoList.add(dto1);
+
+                                IfEventQueueDto dto2 = IfEventQueueDto
+                                        .builder()
+                                        .messageName(messageName)
+                                        .eventType(eventType)
+                                        .transactionCode(transactionCode)
+                                        .carrierName(carrierName)
+                                        .idocId(idocId)
+                                        .orderId(orderId)
+                                        .orderLineNumber(orderLineNumber)
+                                        .orderType(orderType)
+                                        .errorText(errorText)
+                                        .actualWeight(vo.getActualWeight())
+                                        .actualZoneName(vo.getActualZoneName())
+                                        .actualWorkStationId(portDef.getWorkCenterName())
+                                        .actualLocationId(port.getPortName())
+                                        .build();
+                                ifEventQueueDtoList.add(dto2);
                             }
-                            ;
-                            List<PortDef> sourcePortDefList = portDefRepository.findByWorkCenterNameAndDetailPortTypeInAndPortTypeIn(
-                                    workStationId,
-                                    detailPortTypes,
-                                    portTypes
-                            );
-
-                            PortDef sourcePortDef = sourcePortDefList.get(0);
-
-                            IfEventQueueDto dto1 = IfEventQueueDto
-                                    .builder()
-                                    .messageName(messageName)
-                                    .eventType(eventType)
-                                    .transactionCode(transactionCode)
-                                    .carrierName(carrierName)
-                                    .idocId(idocId)
-                                    .orderId(orderId)
-                                    .orderLineNumber(orderLineNumber)
-                                    .orderType(orderType)
-                                    .errorText(errorText)
-                                    .actualWeight(vo.getActualWeight())
-                                    .actualZoneName(vo.getActualZoneName())
-                                    .actualWorkStationId(sourcePortDef.getWorkCenterName())
-                                    .actualLocationId(sourcePortDef.getPortName())
-                                    .build();
-                            ifEventQueueDtoList.add(dto1);
-
-                            IfEventQueueDto dto2 = IfEventQueueDto
-                                    .builder()
-                                    .messageName(messageName)
-                                    .eventType(eventType)
-                                    .transactionCode(transactionCode)
-                                    .carrierName(carrierName)
-                                    .idocId(idocId)
-                                    .orderId(orderId)
-                                    .orderLineNumber(orderLineNumber)
-                                    .orderType(orderType)
-                                    .errorText(errorText)
-                                    .actualWeight(vo.getActualWeight())
-                                    .actualZoneName(vo.getActualZoneName())
-                                    .actualWorkStationId(portDef.getWorkCenterName())
-                                    .actualLocationId(port.getPortName())
-                                    .build();
-                            ifEventQueueDtoList.add(dto2);
                         }
-
-
                     }
                 }
             }else{
