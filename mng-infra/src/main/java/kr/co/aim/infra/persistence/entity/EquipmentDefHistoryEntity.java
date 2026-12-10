@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @AllArgsConstructor
-@Table(name = "EQUIPMENT_DEF", catalog = "NEXBEDEF", schema = "dbo")
+@Table(name = "EQUIPMENT_DEF_HISTORY", catalog = "NEXBEDEF", schema = "dbo")
 @NoArgsConstructor(access = AccessLevel.PROTECTED) // JPA를 위한 기본 생성자
 public class EquipmentDefHistoryEntity implements IBaseHistoryEntity {
 

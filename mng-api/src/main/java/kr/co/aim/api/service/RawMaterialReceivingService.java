@@ -331,4 +331,156 @@ public class RawMaterialReceivingService {
         warehouseInboundStartResponseList.add(WarehouseInboundStartResponse.from(request));
         return new PageImpl<>(warehouseInboundStartResponseList, Pageable.unpaged(), warehouseInboundStartResponseList.size());
     }
+
+    /**
+     * 3. 창고로 입고 시작 (창고 이송 요청)
+     * 결합이 완료된 팔레트를 창고(자동창고/랙 등)로 입고/이송 처리합니다.
+     */
+    @Transactional(value = "mssqlTransactionManager")
+    public Page<WarehouseInboundStartResponse> bindPalletAndBagAndTransportJobRequest(PalletBagBindingAndTransferRequest request) {
+        // 비즈니스 로직
+        // 1. LotName 존재 Validation
+        // 2. Carrier 존재 Validation
+        // 3. Lot 데이터 존재 Validation
+        // 4. WCS에 반송 요청
+        // 5. 반환
+
+        String messageName = MessageList.BAG_ON_PALLET.getMessageName();
+        Long id = request.getId();
+        String orderId = request.getOrderId();
+        String lotName = request.getLotName();
+        String itemName = request.getItemName();
+        String carrierName = request.getCarrierName();
+        BigDecimal quantity = request.getQuantity();
+        String eventUser = request.getEventUser();
+        String eventComment = request.getEventComment();
+
+
+        String sourceEquipmentName = "";
+        String sourceZoneName = "";
+        String sourcePositionType = "";
+        String sourcePositionName = "";
+        String destinationEquipmentName = "";
+        String destinationZoneName = "";
+        String destinationPositionType = "";
+        String destinationPositionName = "";
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+
+        if(optionalProductionOrder.isEmpty()) {
+            throw new RuntimeException("production order not found");
+        }
+
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+
+        Optional<LotGroup> optionalLotGroup = lotGroupRepository.findByLotGroupName(lotName);
+        if(optionalLotGroup.isEmpty()) {
+            throw new RuntimeException("lot not found");
+        }
+        LotGroup lotGroup = optionalLotGroup.get();
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+
+        if(optionalCarrier.isEmpty()) {
+            throw new RuntimeException("carrier not found");
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        Optional<CarrierDef> optionalCarrierDef = carrierDefRepository.findByCarrierDefName(carrier.getCarrierDefName());
+        if(optionalCarrierDef.isEmpty()) {
+            throw new RuntimeException("carrier Def not found");
+        }
+        CarrierDef carrierDef = optionalCarrierDef.get();
+
+        Optional<ProductDef> optionalProductDef = productDefRepository.findByProductDefName(itemName);
+
+        if(optionalProductDef.isEmpty()) {
+            throw new RuntimeException("itemName not found");
+        }
+        ProductDef productDef = optionalProductDef.get();
+
+        TransactionInfo tx = TransactionInfo.now(EventName.BIND_PALLET_BAG.getValue(), eventUser, eventComment);
+        LotCreateCommand command =
+                LotCreateCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .lotName(productionOrder.getLotName())
+                        .carrierName(carrier.getCarrierName())
+                        .orderId(productionOrder.getOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .productionOrderId(productionOrder.getId())
+                        .productionStatus(ProductionStatus.WAIT.getValue())
+                        .processStatus(ProcessStatus.WAIT.getValue())
+                        .quantity(quantity)
+                        .galQuantity(productDef.getDefaultReceiveQuantity())
+                        .holdState(HoldState.NOT_ON_HOLD.getValue())
+                        .build();
+
+        Lot lot = Lot.create(command);
+        lot = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
+
+
+        String transactionId = FormatUtils.getTransactionId(tx.eventTime());
+        String transportJobName = namingRuleService.getTransportJobName(SystemName.MNG.getValue(), tx.eventTime());
+
+        TransportJobCreateCommand transportJobCreateCommand = TransportJobCreateCommand.builder()
+                .transportJobName(transportJobName)
+                .carrierName(carrier.getCarrierName())
+                .transportJobState(TransportJobState.REQUESTED.getValue())
+                .carrierType(carrierDef.getCarrierType())
+                .sourceEquipmentName(sourceEquipmentName)
+                .sourcePortName(sourcePositionName)
+                .sourceZoneName(sourceZoneName)
+                .sourcePositionTypeName(sourcePositionType)
+                .sourcePositionName(sourcePositionType)
+                .destinationEquipmentName(destinationEquipmentName)
+                //.destinationPortName()
+                .destinationZoneName(destinationZoneName)
+                .destinationPositionTypeName(destinationPositionName)
+                .destinationPositionName(destinationPositionName)
+                .createTime(tx.eventTime())
+                .transactionInfo(tx)
+                .build();
+
+        TransportJob transportJob = transportJobService.createTransportJob(transportJobCreateCommand);
+
+        BaseMessage<TransportJobRequestBody> transportJobRequestBodyBaseMessage = new BaseMessage<>();
+        transportJobRequestBodyBaseMessage.setTransactionId(transactionId);
+        transportJobRequestBodyBaseMessage.setMessageFrom(SystemName.MNG.getValue());
+        transportJobRequestBodyBaseMessage.setMessageOwner(SystemName.MNG.getValue());
+        transportJobRequestBodyBaseMessage.setMessageTo(SystemName.WCS.getValue());
+        transportJobRequestBodyBaseMessage.setEventTime(transactionId);
+        transportJobRequestBodyBaseMessage.setMessageName(MessageList.TRANSPORT_JOB_REQUEST.getMessageName());
+        transportJobRequestBodyBaseMessage.setResultCode(ResultCode.OK.getValue());
+        transportJobRequestBodyBaseMessage.setBody(transportJobService.createTransportJobMessage(transportJob));
+
+        jsonUtils.writePrettyJson(transportJobRequestBodyBaseMessage);;
+
+        rabbitTemplate.convertAndSend(
+                RabbitConfig.EXCHANGE_WCS,
+                RabbitConfig.ROUTING_WCS,
+                request );
+
+        List<WarehouseInboundStartResponse> warehouseInboundStartResponseList = new ArrayList<>();
+        WarehouseInboundStartResponse response =
+                WarehouseInboundStartResponse
+                        .builder()
+                        .carrierName(carrierName)
+                        .sourceEquipmentName(sourceEquipmentName)
+                        .sourceZoneName(sourceZoneName)
+                        .sourcePositionType(sourcePositionType)
+                        .sourcePositionName(sourcePositionName)
+                        .destinationEquipmentName(destinationEquipmentName)
+                        .destinationZoneName(destinationZoneName)
+                        .destinationPositionType(destinationPositionType)
+                        .destinationPositionName(destinationPositionName)
+                        .orderId(orderId)
+                        .lotName(lotName)
+                        .itemName(itemName)
+                        .build();
+        warehouseInboundStartResponseList.add(response);
+        return new PageImpl<>(warehouseInboundStartResponseList, Pageable.unpaged(), warehouseInboundStartResponseList.size());
+    }
 }

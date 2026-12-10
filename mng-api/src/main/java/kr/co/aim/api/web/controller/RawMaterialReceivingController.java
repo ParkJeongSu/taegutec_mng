@@ -63,4 +63,18 @@ public class RawMaterialReceivingController {
         Page<WarehouseInboundStartResponse> result = rawMaterialReceivingService.startWarehouseInbound(request);
         return ResponseEntity.ok(result);
     }
+
+    /**
+     * 4. 원자재 팔레트 및 가방(Bag) 결합 및 반송요청
+     * 입고대의 팔레트 바코드/ID와 원자재 가방(Lot/Bag) 정보를 매핑합니다.
+     * 창고로 반송을 요청합니다.
+     */
+    @Operation(summary = "원자재 팔레트 및 가방 결합 및 창고 반송요청", description = "입고대의 팔레트와 원자재 가방(Bag) 정보를 바인딩  & 반송요청")
+    @PostMapping("/bind-pallet-bag-transfer")
+    public ResponseEntity<Page<WarehouseInboundStartResponse>> bindPalletAndBagAndTransportJobRequest(
+            @RequestBody PalletBagBindingAndTransferRequest request
+    ) {
+        Page<WarehouseInboundStartResponse> result = rawMaterialReceivingService.bindPalletAndBagAndTransportJobRequest(request);
+        return ResponseEntity.ok(result);
+    }
 }

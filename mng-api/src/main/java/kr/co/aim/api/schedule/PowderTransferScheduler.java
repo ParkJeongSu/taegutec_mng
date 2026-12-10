@@ -120,6 +120,7 @@ public class PowderTransferScheduler {
         String orderLineNumber = "";
         String lotName = "";
         String materialLotName = "";
+        String productionOrderState = ProductionOrderState.CREATED.getValue();
 
         if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.MATERIAL_INBOUND.getCode())) {
             // 원자재 입고
@@ -129,6 +130,7 @@ public class PowderTransferScheduler {
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
             materialLotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRefLot()) ? h2OrderDPEntity.getRefLot().toString() : "";
+            productionOrderState = ProductionOrderState.RELEASED.getValue();
         }
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.OUTBOUND.getCode())) {
             // 출하
@@ -222,7 +224,7 @@ public class PowderTransferScheduler {
                 .h2OrderDpLineId(h2OrderDPEntity.getLineId())
                 .galKey(h2OrderDPEntity.getGalKey())
                 .productionOrderType(productionOrderType)
-                .productionOrderState(ProductionOrderState.CREATED.getValue())
+                .productionOrderState(productionOrderState)
                 .holdState(HoldState.NOT_ON_HOLD.getValue())
                 .equipmentName(h2OrderDPEntity.getMachine())
                 .planQuantity(h2OrderDPEntity.getQty())
