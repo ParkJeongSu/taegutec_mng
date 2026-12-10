@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.api.dto.TransportJobRequestDto;
 import kr.co.aim.api.vo.transportJob.CreateTransportJobVo;
 import kr.co.aim.domain.repository.condition.TransportJobHistorySearchCondition;
 import kr.co.aim.common.enums.TransportJobState;
@@ -146,6 +147,19 @@ public class TransportJobService {
                 .travelProfile(transportJob.getTravelProfile())
                 .build();
     }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public TransportJob requestTransportJob(TransportJobRequestDto dto){
+        // 반송 wcs로 요청 하는 서비스
+
+//        TransportJob transportJob = TransportJob.create(command);
+//        transportJob = transportJobRepository.save(transportJob);
+//        TransportJobHistoryEntity transportJobHistoryEntity = transportJobMapper.toHistoryEntity(transportJob);
+//        historyService.saveHistory(transportJobHistoryEntity);
+//        return transportJob;
+        return null;
+    }
+
 
     @Transactional(value = "mssqlTransactionManager")
     public Optional<TransportJob> findByTransportJobName(String transportJobName) {
