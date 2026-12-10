@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.MaterialClassDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefCreateRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefResponse;
 import kr.co.aim.api.dto.MaterialClassDefUpdateRequestDto;
@@ -269,44 +270,32 @@ public class MaterialClassDefService {
      * - 각 대상에 대한 삭제 이력 적재 (명시적 for 루프 사용)
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteMaterialClassDefs(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteMaterialClassDefs(List<Long> ids, MaterialClassDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<MaterialClassDef> targets = materialClassDefRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch material class defs deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "MaterialClassDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch MaterialClassDefs deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<MaterialClassDef> optionalDef = materialClassDefRepository.findById(id);
-            if (optionalDef.isPresent()) {
-                MaterialClassDef materialClassDef = optionalDef.get();
-                materialClassDef.setEventName("MaterialClassDefDeleted");
-                materialClassDef.setEventTime(now);
-                materialClassDef.setEventUser(user);
-                materialClassDef.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                MaterialClassDefHistoryEntity historyEntity = materialClassDefMapper.toHistoryEntity(materialClassDef);
-                historyService.saveHistory(historyEntity);
-            }
+        for (MaterialClassDef target : targets) {
+            target.delete(tx);
+            MaterialClassDefHistoryEntity historyEntity = materialClassDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         materialClassDefRepository.deleteAllByIdInBatch(ids);
-        log.info("MaterialClassDefs batch deleted successfully: [count={}]", ids.size());
+        log.info("MaterialClassDef batch deleted successfully: [count={}]", ids.size());
     }
 }

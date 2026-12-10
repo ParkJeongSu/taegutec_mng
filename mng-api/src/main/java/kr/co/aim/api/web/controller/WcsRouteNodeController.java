@@ -46,10 +46,16 @@ public class WcsRouteNodeController {
      */
     @Operation(summary = "WCS 경로 노드 단건 상세 조회", description = "2개 복합키(factoryName, routeNodeId) 기반 단건 상세 조회")
     @GetMapping("/{factoryName}/{routeNodeId}")
-    public ResponseEntity<WcsRouteNodeResponse> findById(
+    public ResponseEntity<?> findById(
             @PathVariable String factoryName,
-            @PathVariable Long routeNodeId) {
-        WcsRouteNodeResponse response = wcsRouteNodeService.findById(factoryName, routeNodeId);
+            @PathVariable String routeNodeId) {
+        Long longRouteNodeId;
+        try {
+            longRouteNodeId = Long.parseLong(routeNodeId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        WcsRouteNodeResponse response = wcsRouteNodeService.findById(factoryName, longRouteNodeId);
         return ResponseEntity.ok(response);
     }
 
@@ -80,11 +86,17 @@ public class WcsRouteNodeController {
      */
     @Operation(summary = "WCS 경로 노드 수정", description = "기존 WCS 경로 노드 정보 수정")
     @PutMapping("/{factoryName}/{routeNodeId}")
-    public ResponseEntity<WcsRouteNodeResponse> updateRouteNode(
+    public ResponseEntity<?> updateRouteNode(
             @PathVariable String factoryName,
-            @PathVariable Long routeNodeId,
+            @PathVariable String routeNodeId,
             @RequestBody @Valid WcsRouteNodeUpdateRequestDto dto) {
-        WcsRouteNodeResponse response = wcsRouteNodeService.updateRouteNode(factoryName, routeNodeId, dto);
+        Long longRouteNodeId;
+        try {
+            longRouteNodeId = Long.parseLong(routeNodeId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        WcsRouteNodeResponse response = wcsRouteNodeService.updateRouteNode(factoryName, longRouteNodeId, dto);
         return ResponseEntity.ok(response);
     }
 
@@ -93,10 +105,16 @@ public class WcsRouteNodeController {
      */
     @Operation(summary = "WCS 경로 노드 삭제", description = "WCS 경로 노드 삭제")
     @DeleteMapping("/{factoryName}/{routeNodeId}")
-    public ResponseEntity<Void> deleteRouteNode(
+    public ResponseEntity<?> deleteRouteNode(
             @PathVariable String factoryName,
-            @PathVariable Long routeNodeId) {
-        wcsRouteNodeService.deleteRouteNode(factoryName, routeNodeId);
+            @PathVariable String routeNodeId) {
+        Long longRouteNodeId;
+        try {
+            longRouteNodeId = Long.parseLong(routeNodeId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        wcsRouteNodeService.deleteRouteNode(factoryName, longRouteNodeId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -206,4 +206,17 @@ public class MenuRepositoryImpl implements MenuRepository {
     private BooleanExpression menuNameContains(String menuName) {
         return StringUtils.hasText(menuName) ? menu.menuName.contains(menuName) : null;
     }
+
+    @Override
+    public List<Menu> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<MenuEntity> entities = menuJpaRepository.findAllById(ids);
+        List<Menu> result = new ArrayList<>();
+        for (MenuEntity entity : entities) {
+            result.add(menuMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

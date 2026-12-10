@@ -117,4 +117,17 @@ public class EquipmentGroupDefDefRepositoryImpl implements EquipmentGroupDefRepo
         return StringUtils.hasText(name) ? equipmentGroupDefEntity.equipmentGroupName.contains(name) : null;
     }
 
+
+    @Override
+    public List<EquipmentGroupDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<EquipmentGroupDefEntity> entities = equipmentGroupDefJpaRepository.findAllById(ids);
+        List<EquipmentGroupDef> result = new ArrayList<>();
+        for (EquipmentGroupDefEntity entity : entities) {
+            result.add(equipmentGroupDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

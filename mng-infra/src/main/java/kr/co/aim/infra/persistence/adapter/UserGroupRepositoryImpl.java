@@ -77,4 +77,17 @@ public class UserGroupRepositoryImpl implements UserGroupRepository {
     public void deleteAllByIdInBatch(List<Long> ids) {
         userGroupJpaRepository.deleteAllByIdInBatch(ids);
     }
+
+    @Override
+    public List<UserGroup> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<UserGroupEntity> entities = userGroupJpaRepository.findAllById(ids);
+        List<UserGroup> result = new ArrayList<>();
+        for (UserGroupEntity entity : entities) {
+            result.add(userGroupMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

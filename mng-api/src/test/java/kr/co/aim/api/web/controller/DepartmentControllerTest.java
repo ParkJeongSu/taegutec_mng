@@ -1,11 +1,11 @@
 package kr.co.aim.api.web.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import kr.co.aim.api.dto.DeleteItemListDto;
 import kr.co.aim.api.dto.DepartmentCreateRequestDto;
 import kr.co.aim.api.dto.DepartmentResponse;
 import kr.co.aim.api.dto.DepartmentUpdateRequestDto;
 import kr.co.aim.api.service.DepartmentService;
+import kr.co.aim.domain.repository.dto.DepartmentDeleteRequestDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -161,13 +161,13 @@ class DepartmentControllerTest {
     @DisplayName("DELETE /api/departments/batch-delete: TSID 목록 기준 복수 벌크 삭제 성공")
     void deleteDepartmentsBatch_Success() throws Exception {
         // given
-        DeleteItemListDto request = new DeleteItemListDto();
-        List<Long> ids = new ArrayList<>();
-        ids.add(100L);
-        ids.add(200L);
+        DepartmentDeleteRequestDto request = new DepartmentDeleteRequestDto();
+        List<String> ids = new ArrayList<>();
+        ids.add("100");
+        ids.add("200");
         request.setIds(ids);
 
-        doNothing().when(departmentService).deleteDepartments(anyList(), anyString(), anyString());
+        doNothing().when(departmentService).deleteDepartments(anyList(), any(DepartmentDeleteRequestDto.class));
 
         // when & then
         mockMvc.perform(delete("/api/departments/batch-delete")

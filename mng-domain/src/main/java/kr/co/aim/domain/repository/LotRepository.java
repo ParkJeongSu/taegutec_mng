@@ -29,4 +29,6 @@ public interface LotRepository {
     Page<Lot> findLotWithConditions(LotSearchCondition condition, Pageable pageable);
     List<Lot> findByOrderIdAndOrderLineNumberAndProductionStatusIn(String orderId, String orderLineNumber,List<String> productionStatus);
     List<Lot> findLotForUnpacking(String lotName, String carrierType);
+
+    List<Lot> findAllById(List<Long> ids);
 }

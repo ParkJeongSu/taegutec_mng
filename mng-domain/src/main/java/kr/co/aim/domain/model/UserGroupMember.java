@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.UserGroupMemberCreateCommand;
@@ -55,6 +56,16 @@ public class UserGroupMember implements HasTransactionInfo {
             setEventTime(command.getTransactionInfo().eventTime());
             setEventUser(command.getTransactionInfo().eventUser());
             setEventComment(command.getTransactionInfo().eventComment());
+        }
+        return this;
+    }
+
+    public UserGroupMember delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.setEventName(tx.eventName());
+            this.setEventTime(tx.eventTime());
+            this.setEventUser(tx.eventUser());
+            this.setEventComment(tx.eventComment());
         }
         return this;
     }

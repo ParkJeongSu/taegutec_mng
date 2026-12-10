@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.WorkStationDeleteRequestDto;
 import kr.co.aim.api.dto.WorkStationCreateRequestDto;
 import kr.co.aim.api.dto.WorkStationResponse;
 import kr.co.aim.api.dto.WorkStationUpdateRequestDto;
@@ -256,44 +257,32 @@ public class WorkStationService {
      * TSID(ID) 목록 기반 복수 작업 스테이션(WORK_STATION) 벌크 삭제 (DELETE batch) 및 WORK_STATION_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteWorkStations(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteWorkStations(List<Long> ids, WorkStationDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<WorkStation> targets = workStationRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch WorkStations deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "WorkStationDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch WorkStations deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<WorkStation> optional = workStationRepository.findById(id);
-            if (optional.isPresent()) {
-                WorkStation workStation = optional.get();
-                workStation.setEventName("WorkStationDeleted");
-                workStation.setEventTime(now);
-                workStation.setEventUser(user);
-                workStation.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                WorkStationHistoryEntity historyEntity = workStationMapper.toHistoryEntity(workStation);
-                historyService.saveHistory(historyEntity);
-            }
+        for (WorkStation target : targets) {
+            target.delete(tx);
+            WorkStationHistoryEntity historyEntity = workStationMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         workStationRepository.deleteAllByIdInBatch(ids);
-        log.info("WorkStations batch deleted successfully: [count={}]", ids.size());
+        log.info("WorkStation batch deleted successfully: [count={}]", ids.size());
     }
 }

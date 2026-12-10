@@ -23,4 +23,6 @@ public interface ZoneRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Zone> findZonesWithConditions(ZoneSearchCondition condition, Pageable pageable);
+
+    List<Zone> findAllById(List<Long> ids);
 }

@@ -225,4 +225,17 @@ public class ShelfRepositoryImpl implements ShelfRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? shelfEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<Shelf> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ShelfEntity> entities = shelfJpaRepository.findAllById(ids);
+        List<Shelf> result = new ArrayList<>();
+        for (ShelfEntity entity : entities) {
+            result.add(shelfMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

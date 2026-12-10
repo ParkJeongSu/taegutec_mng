@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.PasswordPolicyDeleteRequestDto;
 import kr.co.aim.api.dto.PasswordPolicyCreateRequestDto;
 import kr.co.aim.api.dto.PasswordPolicyResponse;
 import kr.co.aim.api.dto.PasswordPolicyUpdateRequestDto;
@@ -378,33 +379,32 @@ public class PasswordPolicyService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deletePasswordPolicies(List<Long> ids, String eventUser, String eventComment) {
+    public void deletePasswordPolicies(List<Long> ids, PasswordPolicyDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch password policies deleted";
+        List<PasswordPolicy> targets = passwordPolicyRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<PasswordPolicy> optionalPolicy = passwordPolicyRepository.findById(id);
-            if (optionalPolicy.isPresent()) {
-                PasswordPolicy policy = optionalPolicy.get();
-                policy.setEventName("PasswordPolicyDeleted");
-                policy.setEventTime(now);
-                policy.setEventUser(user);
-                policy.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "PasswordPolicyDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch PasswordPolicies deleted";
 
-                PasswordPolicyHistoryEntity historyEntity = passwordPolicyMapper.toHistoryEntity(policy);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (PasswordPolicy target : targets) {
+            target.delete(tx);
+            PasswordPolicyHistoryEntity historyEntity = passwordPolicyMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         passwordPolicyRepository.deleteAllByIdInBatch(ids);
-        log.info("PasswordPolicies batch deleted successfully: [count={}]", ids.size());
+        log.info("PasswordPolicy batch deleted successfully: [count={}]", ids.size());
     }
 }

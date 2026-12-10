@@ -18,7 +18,7 @@ import java.math.BigDecimal;
 public class MaterialLotUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "자재 로트 ID", example = "MLOT-001")
     private String materialLotId;

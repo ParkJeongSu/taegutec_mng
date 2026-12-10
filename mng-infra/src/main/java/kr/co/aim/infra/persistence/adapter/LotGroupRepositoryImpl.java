@@ -178,4 +178,17 @@ public class LotGroupRepositoryImpl implements LotGroupRepository {
     private BooleanExpression reasonCodeContains(String reasonCode) {
         return StringUtils.hasText(reasonCode) ? lotGroupEntity.reasonCode.contains(reasonCode) : null;
     }
+
+    @Override
+    public List<LotGroup> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<LotGroupEntity> entities = lotGroupJpaRepository.findAllById(ids);
+        List<LotGroup> result = new ArrayList<>();
+        for (LotGroupEntity entity : entities) {
+            result.add(lotGroupMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

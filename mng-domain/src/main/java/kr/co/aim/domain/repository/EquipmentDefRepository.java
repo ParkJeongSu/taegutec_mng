@@ -36,4 +36,6 @@ public interface EquipmentDefRepository {
     Page<EquipmentDef> findEquipmentDefWithConditions(EquipmentDefSearchCondition condition, Pageable pageable);
 
     void deleteAllByIdInBatch(List<Long>ids);
+
+    List<EquipmentDef> findAllById(List<Long> ids);
 }

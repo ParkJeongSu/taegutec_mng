@@ -22,4 +22,6 @@ public interface ProductDefRepository {
     List<ProductDef> save(List<ProductDef> productDefList);
     void deleteAllByIdInBatch(List<Long>ids);
     Page<ProductDef> findProductDefWithConditions(ProductDefSearchCondition condition, Pageable pageable);
+
+    List<ProductDef> findAllById(List<Long> ids);
 }

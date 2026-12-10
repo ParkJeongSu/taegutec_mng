@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.FactoryDeleteRequestDto;
 import kr.co.aim.api.dto.FactoryCreateRequestDto;
 import kr.co.aim.api.dto.FactoryResponse;
 import kr.co.aim.api.dto.FactoryUpdateRequestDto;
@@ -46,8 +46,14 @@ public class FactoryController {
 
     @Operation(summary = "특정 공장(FACTORY) 상세 조회", description = "TSID(Long id) 기준 공장(FACTORY) 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<FactoryResponse>> getFactory(@PathVariable("id") Long id) {
-        FactoryResponse result = factoryService.findById(id);
+    public ResponseEntity<?> getFactory(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        FactoryResponse result = factoryService.findById(longId);
         List<FactoryResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class FactoryController {
 
     @Operation(summary = "공장(FACTORY) 정보 수정", description = "TSID(Long id) 기준 공장(FACTORY) 정보 수정 및 FACTORY_HISTORY 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<FactoryResponse>> updateFactory(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateFactory(
+            @PathVariable("id") String id,
             @RequestBody FactoryUpdateRequestDto dto
     ) {
-        FactoryResponse updated = factoryService.updateFactory(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        FactoryResponse updated = factoryService.updateFactory(longId, dto);
         List<FactoryResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class FactoryController {
     @Operation(summary = "공장(FACTORY) 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 FACTORY_HISTORY 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteFactory(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "Factory deleted") String eventComment
     ) {
-        factoryService.deleteFactory(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        factoryService.deleteFactory(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "공장(FACTORY) 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 FACTORY_HISTORY 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteFactorys(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            factoryService.deleteFactorys(deleteDto.getIds(), "SYSTEM", "Batch Factorys deleted");
+    public ResponseEntity<String> deleteFactorys(@RequestBody FactoryDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        factoryService.deleteFactorys(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

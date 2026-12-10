@@ -20,4 +20,6 @@ public interface EquipmentGroupDefRepository {
     Page<EquipmentGroupDef> findEquipmentGroupDefWithConditions(EquipmentGroupDefSearchCondition condition, Pageable pageable);
     void deleteAllByIdInBatch(List<Long> ids);
     List<EquipmentGroupDef> findAll();
+
+    List<EquipmentGroupDef> findAllById(List<Long> ids);
 }

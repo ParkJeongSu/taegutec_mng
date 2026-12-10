@@ -46,10 +46,16 @@ public class WcsRouteLinkController {
      */
     @Operation(summary = "WCS 경로 링크 단건 상세 조회", description = "2개 복합키(factoryName, routeLinkId) 기반 단건 상세 조회")
     @GetMapping("/{factoryName}/{routeLinkId}")
-    public ResponseEntity<WcsRouteLinkResponse> findById(
+    public ResponseEntity<?> findById(
             @PathVariable String factoryName,
-            @PathVariable Long routeLinkId) {
-        WcsRouteLinkResponse response = wcsRouteLinkService.findById(factoryName, routeLinkId);
+            @PathVariable String routeLinkId) {
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        WcsRouteLinkResponse response = wcsRouteLinkService.findById(factoryName, longRouteLinkId);
         return ResponseEntity.ok(response);
     }
 
@@ -80,11 +86,17 @@ public class WcsRouteLinkController {
      */
     @Operation(summary = "WCS 경로 링크 수정", description = "기존 WCS 경로 링크 정보 수정")
     @PutMapping("/{factoryName}/{routeLinkId}")
-    public ResponseEntity<WcsRouteLinkResponse> updateRouteLink(
+    public ResponseEntity<?> updateRouteLink(
             @PathVariable String factoryName,
-            @PathVariable Long routeLinkId,
+            @PathVariable String routeLinkId,
             @RequestBody @Valid WcsRouteLinkUpdateRequestDto dto) {
-        WcsRouteLinkResponse response = wcsRouteLinkService.updateRouteLink(factoryName, routeLinkId, dto);
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        WcsRouteLinkResponse response = wcsRouteLinkService.updateRouteLink(factoryName, longRouteLinkId, dto);
         return ResponseEntity.ok(response);
     }
 
@@ -93,10 +105,16 @@ public class WcsRouteLinkController {
      */
     @Operation(summary = "WCS 경로 링크 삭제", description = "WCS 경로 링크 삭제")
     @DeleteMapping("/{factoryName}/{routeLinkId}")
-    public ResponseEntity<Void> deleteRouteLink(
+    public ResponseEntity<?> deleteRouteLink(
             @PathVariable String factoryName,
-            @PathVariable Long routeLinkId) {
-        wcsRouteLinkService.deleteRouteLink(factoryName, routeLinkId);
+            @PathVariable String routeLinkId) {
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        wcsRouteLinkService.deleteRouteLink(factoryName, longRouteLinkId);
         return ResponseEntity.noContent().build();
     }
 }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.dto.*;
 import kr.co.aim.api.service.SysUserService;
 import kr.co.aim.domain.repository.condition.SysUserSearchCondition;
+import kr.co.aim.domain.repository.dto.SysUserDeleteRequestDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -171,13 +172,13 @@ class SysUserControllerTest {
     @DisplayName("DELETE /api/users/batch-delete: TSID 목록 기준 복수 벌크 삭제 성공")
     void deleteUsersBatch_Success() throws Exception {
         // given
-        DeleteItemListDto request = new DeleteItemListDto();
-        List<Long> ids = new ArrayList<>();
-        ids.add(100L);
-        ids.add(200L);
+        SysUserDeleteRequestDto request = new SysUserDeleteRequestDto();
+        List<String> ids = new ArrayList<>();
+        ids.add("100");
+        ids.add("200");
         request.setIds(ids);
 
-        doNothing().when(sysUserService).deleteUsers(anyList(), anyString(), anyString());
+        doNothing().when(sysUserService).deleteUsers(anyList(), any(SysUserDeleteRequestDto.class));
 
         // when & then
         mockMvc.perform(delete("/api/users/batch-delete")

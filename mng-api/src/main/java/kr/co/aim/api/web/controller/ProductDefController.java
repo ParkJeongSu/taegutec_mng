@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.service.ProductDefService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.ProductDefSearchCondition;
+import kr.co.aim.domain.repository.dto.ProductDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.ProductDefSaveRequestDto;
 import kr.co.aim.domain.model.ProductDef;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -44,8 +46,14 @@ public class ProductDefController {
 
     @Operation(summary = "Product Def 상세 조회")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<ProductDef>> getProductDef(@PathVariable("id") Long id) {
-        ProductDef result = productDefService.findById(id);
+    public ResponseEntity<?> getProductDef(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ProductDef result = productDefService.findById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 
@@ -58,18 +66,39 @@ public class ProductDefController {
 
     @Operation(summary = "Product Def 수정")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<ProductDef>> updateProductDef(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateProductDef(
+            @PathVariable("id") String id,
             @RequestBody ProductDefSaveRequestDto dto
     ) {
+        try {
+            Long.parseLong(id.trim());
+            if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+                dto.setId(id.trim());
+            } else {
+                Long.parseLong(dto.getId().trim());
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
         ProductDef modified = productDefService.updateProductDef(dto);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(modified), PageRequest.of(0, 1), 1));
     }
 
     @Operation(summary = "Product Def 복수 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteProductDefs(@RequestBody List<Long> ids) {
-        productDefService.deleteProductDefs(ids);
+    public ResponseEntity<String> deleteProductDefs(@RequestBody ProductDefDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        productDefService.deleteProductDefs(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

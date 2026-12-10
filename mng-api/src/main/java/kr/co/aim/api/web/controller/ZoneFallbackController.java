@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.ZoneFallbackDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneFallbackCreateRequestDto;
 import kr.co.aim.api.dto.ZoneFallbackResponse;
 import kr.co.aim.api.dto.ZoneFallbackUpdateRequestDto;
@@ -46,8 +46,14 @@ public class ZoneFallbackController {
 
     @Operation(summary = "특정 존 폴백(ZONE_FALLBACK) 상세 조회", description = "TSID(Long id) 기준 존 폴백(ZONE_FALLBACK) 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<ZoneFallbackResponse>> getZoneFallback(@PathVariable("id") Long id) {
-        ZoneFallbackResponse result = zoneFallbackService.findById(id);
+    public ResponseEntity<?> getZoneFallback(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneFallbackResponse result = zoneFallbackService.findById(longId);
         List<ZoneFallbackResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class ZoneFallbackController {
 
     @Operation(summary = "존 폴백(ZONE_FALLBACK) 정보 수정", description = "TSID(Long id) 기준 존 폴백(ZONE_FALLBACK) 정보 수정 및 ZONE_FALLBACK_HISTORY 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<ZoneFallbackResponse>> updateZoneFallback(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateZoneFallback(
+            @PathVariable("id") String id,
             @RequestBody ZoneFallbackUpdateRequestDto dto
     ) {
-        ZoneFallbackResponse updated = zoneFallbackService.updateZoneFallback(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneFallbackResponse updated = zoneFallbackService.updateZoneFallback(longId, dto);
         List<ZoneFallbackResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class ZoneFallbackController {
     @Operation(summary = "존 폴백(ZONE_FALLBACK) 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 ZONE_FALLBACK_HISTORY 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteZoneFallback(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "ZoneFallback deleted") String eventComment
     ) {
-        zoneFallbackService.deleteZoneFallback(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        zoneFallbackService.deleteZoneFallback(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "존 폴백(ZONE_FALLBACK) 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 ZONE_FALLBACK_HISTORY 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteZoneFallbacks(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            zoneFallbackService.deleteZoneFallbacks(deleteDto.getIds(), "SYSTEM", "Batch ZoneFallbacks deleted");
+    public ResponseEntity<String> deleteZoneFallbacks(@RequestBody ZoneFallbackDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        zoneFallbackService.deleteZoneFallbacks(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

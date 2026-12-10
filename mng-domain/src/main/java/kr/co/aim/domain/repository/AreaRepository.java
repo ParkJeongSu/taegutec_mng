@@ -23,4 +23,6 @@ public interface AreaRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Area> findAreasWithConditions(AreaSearchCondition condition, Pageable pageable);
+
+    List<Area> findAllById(List<Long> ids);
 }

@@ -23,4 +23,6 @@ public interface MaterialLotRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<MaterialLot> findMaterialLotsWithConditions(MaterialLotSearchCondition condition, Pageable pageable);
+
+    List<MaterialLot> findAllById(List<Long> ids);
 }

@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.MaterialLotDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialLotCreateRequestDto;
 import kr.co.aim.api.dto.MaterialLotResponse;
 import kr.co.aim.api.dto.MaterialLotUpdateRequestDto;
@@ -274,44 +275,32 @@ public class MaterialLotService {
      * TSID(ID) 목록 기반 복수 자재 로트(MATERIAL_LOT) 벌크 삭제 (DELETE batch) 및 MATERIAL_LOT_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteMaterialLots(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteMaterialLots(List<Long> ids, MaterialLotDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<MaterialLot> targets = materialLotRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch MaterialLots deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "MaterialLotDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch MaterialLots deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<MaterialLot> optional = materialLotRepository.findById(id);
-            if (optional.isPresent()) {
-                MaterialLot materialLot = optional.get();
-                materialLot.setEventName("MaterialLotDeleted");
-                materialLot.setEventTime(now);
-                materialLot.setEventUser(user);
-                materialLot.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                MaterialLotHistoryEntity historyEntity = materialLotMapper.toHistoryEntity(materialLot);
-                historyService.saveHistory(historyEntity);
-            }
+        for (MaterialLot target : targets) {
+            target.delete(tx);
+            MaterialLotHistoryEntity historyEntity = materialLotMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         materialLotRepository.deleteAllByIdInBatch(ids);
-        log.info("MaterialLots batch deleted successfully: [count={}]", ids.size());
+        log.info("MaterialLot batch deleted successfully: [count={}]", ids.size());
     }
 }

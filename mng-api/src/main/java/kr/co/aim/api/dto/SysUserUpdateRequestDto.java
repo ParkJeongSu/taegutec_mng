@@ -16,7 +16,7 @@ import lombok.Setter;
 public class SysUserUpdateRequestDto {
 
     @Schema(description = "사용자 고유 ID", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "공장 구분", example = "INSERT")
     private String factoryName;

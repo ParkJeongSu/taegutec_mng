@@ -16,7 +16,7 @@ import lombok.Setter;
 public class SiteUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "사이트명", example = "SITE-01")
     private String siteName;

@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class CarrierDefSaveRequestDto {
-    private Long id;
+    private String id;
     private String carrierDefName;
     private String factoryName;
     private String description;

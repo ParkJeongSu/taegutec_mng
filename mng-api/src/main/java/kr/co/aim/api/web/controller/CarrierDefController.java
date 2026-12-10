@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.service.CarrierDefService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
+import kr.co.aim.domain.repository.dto.CarrierDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.CarrierDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.CarrierDefSearchCondition;
 import kr.co.aim.domain.model.CarrierDef;
@@ -20,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -47,8 +49,14 @@ public class CarrierDefController {
 
     @Operation(summary = "Carrier Def 상세 조회", description = "ID를 이용한 단건 세부 내역 조회")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<CarrierDef>> getCarrierDef(@PathVariable("id") Long id) {
-        CarrierDef result = carrierDefService.findById(id);
+    public ResponseEntity<?> getCarrierDef(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        CarrierDef result = carrierDefService.findById(longId);
         List<CarrierDef> carrierDefList = Collections.singletonList(result);
         return ResponseEntity.ok(new PageImpl<>(carrierDefList, PageRequest.of(0, 1), 1));
     }
@@ -63,10 +71,20 @@ public class CarrierDefController {
 
     @Operation(summary = "Carrier Def 수정", description = "기존 일련번호 기준정보 내역 변경 및 추적 이벤트 갱신")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<CarrierDef>> updateCarrierDef(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateCarrierDef(
+            @PathVariable("id") String id,
             @RequestBody CarrierDefSaveRequestDto dto
     ) {
+        try {
+            Long.parseLong(id.trim());
+            if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+                dto.setId(id.trim());
+            } else {
+                Long.parseLong(dto.getId().trim());
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
         CarrierDef modifiedCarrierDef = carrierDefService.updateCarrierDef(dto);
         List<CarrierDef> carrierDefList = Collections.singletonList(modifiedCarrierDef);
         return ResponseEntity.ok(new PageImpl<>(carrierDefList,PageRequest.of(0, 1), 1) );
@@ -74,8 +92,19 @@ public class CarrierDefController {
 
     @Operation(summary = "Carrier Def 복수 삭제", description = "선택된 ID 리스트에 대한 In-Batch 벌크 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteCarrierDefs(@RequestBody List<Long> ids) {
-        carrierDefService.deleteCarrierDefs(ids);
+    public ResponseEntity<String> deleteCarrierDefs(@RequestBody CarrierDefDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        carrierDefService.deleteCarrierDefs(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

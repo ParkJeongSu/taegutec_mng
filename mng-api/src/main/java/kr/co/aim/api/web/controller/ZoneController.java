@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.ZoneDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneCreateRequestDto;
 import kr.co.aim.api.dto.ZoneResponse;
 import kr.co.aim.api.dto.ZoneUpdateRequestDto;
@@ -46,8 +46,14 @@ public class ZoneController {
 
     @Operation(summary = "특정 존(ZONE) 상세 조회", description = "TSID(Long id) 기준 존(ZONE) 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<ZoneResponse>> getZone(@PathVariable("id") Long id) {
-        ZoneResponse result = zoneService.findById(id);
+    public ResponseEntity<?> getZone(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneResponse result = zoneService.findById(longId);
         List<ZoneResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class ZoneController {
 
     @Operation(summary = "존(ZONE) 정보 수정", description = "TSID(Long id) 기준 존(ZONE) 정보 수정 및 ZONE_HISTORY 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<ZoneResponse>> updateZone(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateZone(
+            @PathVariable("id") String id,
             @RequestBody ZoneUpdateRequestDto dto
     ) {
-        ZoneResponse updated = zoneService.updateZone(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneResponse updated = zoneService.updateZone(longId, dto);
         List<ZoneResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class ZoneController {
     @Operation(summary = "존(ZONE) 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 ZONE_HISTORY 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteZone(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "Zone deleted") String eventComment
     ) {
-        zoneService.deleteZone(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        zoneService.deleteZone(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "존(ZONE) 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 ZONE_HISTORY 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteZones(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            zoneService.deleteZones(deleteDto.getIds(), "SYSTEM", "Batch Zones deleted");
+    public ResponseEntity<String> deleteZones(@RequestBody ZoneDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        zoneService.deleteZones(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

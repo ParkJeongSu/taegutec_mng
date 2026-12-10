@@ -23,4 +23,6 @@ public interface WorkStationRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<WorkStation> findWorkStationsWithConditions(WorkStationSearchCondition condition, Pageable pageable);
+
+    List<WorkStation> findAllById(List<Long> ids);
 }

@@ -216,4 +216,17 @@ public class PortDefRepositoryImpl implements PortDefRepository {
     }
 
 
+
+    @Override
+    public List<PortDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<PortDefEntity> entities = portDefJpaRepository.findAllById(ids);
+        List<PortDef> result = new ArrayList<>();
+        for (PortDefEntity entity : entities) {
+            result.add(portDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

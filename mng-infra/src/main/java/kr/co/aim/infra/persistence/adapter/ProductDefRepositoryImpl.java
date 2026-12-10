@@ -209,4 +209,17 @@ public class ProductDefRepositoryImpl implements ProductDefRepository {
     private BooleanExpression defaultReceiveQuantityEq(BigDecimal defaultReceiveQuantity) {
         return defaultReceiveQuantity != null ? productDefEntity.defaultReceiveQuantity.eq(defaultReceiveQuantity) : null;
     }
+
+    @Override
+    public List<ProductDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ProductDefEntity> entities = productDefJpaRepository.findAllById(ids);
+        List<ProductDef> result = new ArrayList<>();
+        for (ProductDefEntity entity : entities) {
+            result.add(productDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

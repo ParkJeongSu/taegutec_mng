@@ -27,5 +27,6 @@ public interface UserGroupMemberRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<UserGroupMember> findUserGroupMembersWithDetails(Long userId, Long userGroupId, String factoryName, Pageable pageable);
-}
 
+    List<UserGroupMember> findAllById(List<Long> ids);
+}

@@ -48,8 +48,14 @@ public class TransportOrderController {
 
     @Operation(summary = "Transport Order 상세 조회")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<TransportOrder>> getTransportOrder(@PathVariable("id") Long id) {
-        TransportOrder result = transportOrderService.findById(id);
+    public ResponseEntity<?> getTransportOrder(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        TransportOrder result = transportOrderService.findById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 

@@ -171,4 +171,17 @@ public class SiteRepositoryImpl implements SiteRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? siteEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<Site> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<SiteEntity> entities = siteJpaRepository.findAllById(ids);
+        List<Site> result = new ArrayList<>();
+        for (SiteEntity entity : entities) {
+            result.add(siteMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

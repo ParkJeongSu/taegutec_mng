@@ -111,7 +111,7 @@ public class AutoInsertOutboundSimulator {
             InsertAutoTestUpdateRequestDto insertAutoTestUpdateRequestDto =
                     InsertAutoTestUpdateRequestDto
                     .builder()
-                    .id(insertAutoTest.getId())
+                    .id(String.valueOf(insertAutoTest.getId()))
                     .wareHouseName(insertAutoTest.getWareHouseName())
                     .workStationId(insertAutoTest.getWorkStationId())
                     .carrierName(insertAutoTest.getCarrierName())

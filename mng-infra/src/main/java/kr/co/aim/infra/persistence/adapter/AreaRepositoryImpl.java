@@ -171,4 +171,17 @@ public class AreaRepositoryImpl implements AreaRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? areaEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<Area> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<AreaEntity> entities = areaJpaRepository.findAllById(ids);
+        List<Area> result = new ArrayList<>();
+        for (AreaEntity entity : entities) {
+            result.add(areaMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

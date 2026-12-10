@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.ZoneFallbackDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneFallbackCreateRequestDto;
 import kr.co.aim.api.dto.ZoneFallbackResponse;
 import kr.co.aim.api.dto.ZoneFallbackUpdateRequestDto;
@@ -232,44 +233,32 @@ public class ZoneFallbackService {
      * TSID(ID) 목록 기반 복수 존 폴백(ZONE_FALLBACK) 벌크 삭제 (DELETE batch) 및 ZONE_FALLBACK_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteZoneFallbacks(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteZoneFallbacks(List<Long> ids, ZoneFallbackDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<ZoneFallback> targets = zoneFallbackRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch ZoneFallbacks deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ZoneFallbackDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch ZoneFallbacks deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<ZoneFallback> optional = zoneFallbackRepository.findById(id);
-            if (optional.isPresent()) {
-                ZoneFallback zoneFallback = optional.get();
-                zoneFallback.setEventName("ZoneFallbackDeleted");
-                zoneFallback.setEventTime(now);
-                zoneFallback.setEventUser(user);
-                zoneFallback.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                ZoneFallbackHistoryEntity historyEntity = zoneFallbackMapper.toHistoryEntity(zoneFallback);
-                historyService.saveHistory(historyEntity);
-            }
+        for (ZoneFallback target : targets) {
+            target.delete(tx);
+            ZoneFallbackHistoryEntity historyEntity = zoneFallbackMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         zoneFallbackRepository.deleteAllByIdInBatch(ids);
-        log.info("ZoneFallbacks batch deleted successfully: [count={}]", ids.size());
+        log.info("ZoneFallback batch deleted successfully: [count={}]", ids.size());
     }
 }

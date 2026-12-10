@@ -196,5 +196,17 @@ public class UserGroupMemberRepositoryImpl implements UserGroupMemberRepository 
     private BooleanExpression factoryNameContains(String factoryName) {
         return StringUtils.hasText(factoryName) ? userGroupMemberEntity.factoryName.contains(factoryName) : null;
     }
-}
 
+    @Override
+    public List<UserGroupMember> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<UserGroupMemberEntity> entities = userGroupMemberJpaRepository.findAllById(ids);
+        List<UserGroupMember> result = new ArrayList<>();
+        for (UserGroupMemberEntity entity : entities) {
+            result.add(userGroupMemberMapper.toDomain(entity));
+        }
+        return result;
+    }
+}

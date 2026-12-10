@@ -9,6 +9,7 @@ import kr.co.aim.domain.command.InsertAutoRelocationTestUpdateCommand;
 import kr.co.aim.domain.model.InsertAutoRelocationTest;
 import kr.co.aim.domain.repository.InsertAutoRelocationTestRepository;
 import kr.co.aim.domain.repository.condition.InsertAutoRelocationTestSearchCondition;
+import kr.co.aim.domain.repository.dto.InsertAutoRelocationTestDeleteRequestDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -230,7 +231,7 @@ public class InsertAutoRelocationTestService {
      * TSID(ID) 목록 기반 복수 자동 재배치 테스트 벌크 삭제 (DELETE batch)
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteAutoRelocationTests(List<Long> ids) {
+    public void deleteAutoRelocationTests(List<Long> ids, InsertAutoRelocationTestDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }

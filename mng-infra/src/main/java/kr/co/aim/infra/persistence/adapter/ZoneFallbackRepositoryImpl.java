@@ -165,4 +165,17 @@ public class ZoneFallbackRepositoryImpl implements ZoneFallbackRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? zoneFallbackEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<ZoneFallback> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ZoneFallbackEntity> entities = zoneFallbackJpaRepository.findAllById(ids);
+        List<ZoneFallback> result = new ArrayList<>();
+        for (ZoneFallbackEntity entity : entities) {
+            result.add(zoneFallbackMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

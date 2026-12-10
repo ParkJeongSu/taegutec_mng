@@ -4,6 +4,7 @@ import kr.co.aim.api.dto.DepartmentCreateRequestDto;
 import kr.co.aim.api.dto.DepartmentResponse;
 import kr.co.aim.api.dto.DepartmentUpdateRequestDto;
 import kr.co.aim.domain.repository.condition.DepartmentSearchCondition;
+import kr.co.aim.domain.repository.dto.DepartmentDeleteRequestDto;
 import kr.co.aim.domain.model.Department;
 import kr.co.aim.domain.repository.DepartmentRepository;
 import kr.co.aim.infra.persistence.entity.DepartmentEntity;
@@ -118,7 +119,7 @@ class DepartmentServiceTest {
         // given
         Long targetId = sampleDepartment.getId();
         DepartmentUpdateRequestDto updateDto = DepartmentUpdateRequestDto.builder()
-                .id(targetId)
+                .id(String.valueOf(targetId))
                 .factoryName("INSERT")
                 .departmentName("생산기획팀")
                 .useState("ACTIVE")
@@ -176,13 +177,21 @@ class DepartmentServiceTest {
         Department d2 = Department.builder().id(102L).departmentName("부서2").build();
         DepartmentHistoryEntity historyEntity = DepartmentHistoryEntity.builder().build();
 
-        when(departmentRepository.findById(101L)).thenReturn(Optional.of(d1));
-        when(departmentRepository.findById(102L)).thenReturn(Optional.of(d2));
-        when(departmentMapper.toHistoryEntity(any(DepartmentEntity.class))).thenReturn(historyEntity);
+        List<Department> targets = new ArrayList<>();
+        targets.add(d1);
+        targets.add(d2);
+        when(departmentRepository.findAllById(ids)).thenReturn(targets);
+        when(departmentMapper.toHistoryEntity(any(Department.class))).thenReturn(historyEntity);
         when(historyService.saveHistory(any(DepartmentHistoryEntity.class))).thenReturn(historyEntity);
 
+        DepartmentDeleteRequestDto deleteDto = DepartmentDeleteRequestDto.builder()
+                .eventName("DepartmentDeleted")
+                .eventUser("ADMIN")
+                .eventComment("다건 부서 삭제")
+                .build();
+
         // when
-        departmentService.deleteDepartments(ids, "ADMIN", "다건 부서 삭제");
+        departmentService.deleteDepartments(ids, deleteDto);
 
         // then
         verify(historyService, times(2)).saveHistory(any(DepartmentHistoryEntity.class));

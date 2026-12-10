@@ -21,4 +21,6 @@ public interface ZoneFallbackRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<ZoneFallback> findZoneFallbacksWithConditions(ZoneFallbackSearchCondition condition, Pageable pageable);
+
+    List<ZoneFallback> findAllById(List<Long> ids);
 }

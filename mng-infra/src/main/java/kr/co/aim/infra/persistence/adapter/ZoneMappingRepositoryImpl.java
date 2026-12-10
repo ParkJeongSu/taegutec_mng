@@ -159,4 +159,17 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? zoneMappingEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<ZoneMapping> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ZoneMappingEntity> entities = zoneMappingJpaRepository.findAllById(ids);
+        List<ZoneMapping> result = new ArrayList<>();
+        for (ZoneMappingEntity entity : entities) {
+            result.add(zoneMappingMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

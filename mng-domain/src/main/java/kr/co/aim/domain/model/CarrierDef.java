@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.CarrierDefCreateCommand;
@@ -83,4 +84,15 @@ public class CarrierDef implements HasTransactionInfo {
         return this;
     }
 
+
+    public CarrierDef delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.setEventName(tx.eventName());
+            this.setEventTime(tx.eventTime());
+            this.setEventUser(tx.eventUser());
+            this.setEventComment(tx.eventComment());
+        }
+        this.setDataState("DELETED");
+        return this;
+    }
 }

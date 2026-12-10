@@ -171,4 +171,17 @@ public class WorkStationRepositoryImpl implements WorkStationRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? workStationEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<WorkStation> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<WorkStationEntity> entities = workStationJpaRepository.findAllById(ids);
+        List<WorkStation> result = new ArrayList<>();
+        for (WorkStationEntity entity : entities) {
+            result.add(workStationMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

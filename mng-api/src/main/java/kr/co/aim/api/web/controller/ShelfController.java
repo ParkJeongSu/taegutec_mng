@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.ShelfDeleteRequestDto;
 import kr.co.aim.api.dto.ShelfCreateRequestDto;
 import kr.co.aim.api.dto.ShelfResponse;
 import kr.co.aim.api.dto.ShelfUpdateRequestDto;
@@ -46,8 +46,14 @@ public class ShelfController {
 
     @Operation(summary = "특정 선반(SHELF) 상세 조회", description = "TSID(Long id) 기준 선반(SHELF) 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<ShelfResponse>> getShelf(@PathVariable("id") Long id) {
-        ShelfResponse result = shelfService.findById(id);
+    public ResponseEntity<?> getShelf(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ShelfResponse result = shelfService.findById(longId);
         List<ShelfResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class ShelfController {
 
     @Operation(summary = "선반(SHELF) 정보 수정", description = "TSID(Long id) 기준 선반(SHELF) 정보 수정 및 SHELF_HISTORY 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<ShelfResponse>> updateShelf(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateShelf(
+            @PathVariable("id") String id,
             @RequestBody ShelfUpdateRequestDto dto
     ) {
-        ShelfResponse updated = shelfService.updateShelf(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ShelfResponse updated = shelfService.updateShelf(longId, dto);
         List<ShelfResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class ShelfController {
     @Operation(summary = "선반(SHELF) 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 SHELF_HISTORY 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteShelf(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "Shelf deleted") String eventComment
     ) {
-        shelfService.deleteShelf(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        shelfService.deleteShelf(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "선반(SHELF) 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 SHELF_HISTORY 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteShelfs(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            shelfService.deleteShelfs(deleteDto.getIds(), "SYSTEM", "Batch Shelfs deleted");
+    public ResponseEntity<String> deleteShelfs(@RequestBody ShelfDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        shelfService.deleteShelfs(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

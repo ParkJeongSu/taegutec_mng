@@ -194,4 +194,17 @@ public class InsertAutoRelocationTestRepositoryImpl implements InsertAutoRelocat
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? insertAutoRelocationTestEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<InsertAutoRelocationTest> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<InsertAutoRelocationTestEntity> entities = insertAutoRelocationTestJpaRepository.findAllById(ids);
+        List<InsertAutoRelocationTest> result = new ArrayList<>();
+        for (InsertAutoRelocationTestEntity entity : entities) {
+            result.add(insertAutoRelocationTestMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

@@ -23,4 +23,6 @@ public interface SiteRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Site> findSitesWithConditions(SiteSearchCondition condition, Pageable pageable);
+
+    List<Site> findAllById(List<Long> ids);
 }

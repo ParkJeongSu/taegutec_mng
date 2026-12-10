@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.ZoneMappingDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneMappingCreateRequestDto;
 import kr.co.aim.api.dto.ZoneMappingResponse;
 import kr.co.aim.api.dto.ZoneMappingUpdateRequestDto;
@@ -233,44 +234,32 @@ public class ZoneMappingService {
      * TSID(ID) 목록 기반 복수 존 매핑(ZONE_MAPPING) 벌크 삭제 (DELETE batch) 및 ZONE_MAPPING_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteZoneMappings(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteZoneMappings(List<Long> ids, ZoneMappingDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<ZoneMapping> targets = zoneMappingRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch ZoneMappings deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ZoneMappingDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch ZoneMappings deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<ZoneMapping> optional = zoneMappingRepository.findById(id);
-            if (optional.isPresent()) {
-                ZoneMapping zoneMapping = optional.get();
-                zoneMapping.setEventName("ZoneMappingDeleted");
-                zoneMapping.setEventTime(now);
-                zoneMapping.setEventUser(user);
-                zoneMapping.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                ZoneMappingHistoryEntity historyEntity = zoneMappingMapper.toHistoryEntity(zoneMapping);
-                historyService.saveHistory(historyEntity);
-            }
+        for (ZoneMapping target : targets) {
+            target.delete(tx);
+            ZoneMappingHistoryEntity historyEntity = zoneMappingMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         zoneMappingRepository.deleteAllByIdInBatch(ids);
-        log.info("ZoneMappings batch deleted successfully: [count={}]", ids.size());
+        log.info("ZoneMapping batch deleted successfully: [count={}]", ids.size());
     }
 }

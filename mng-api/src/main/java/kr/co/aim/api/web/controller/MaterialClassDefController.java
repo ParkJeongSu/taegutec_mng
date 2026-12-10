@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.MaterialClassDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefCreateRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefResponse;
 import kr.co.aim.api.dto.MaterialClassDefUpdateRequestDto;
@@ -46,8 +46,14 @@ public class MaterialClassDefController {
 
     @Operation(summary = "특정 자재 분류 정의 상세 조회", description = "TSID(Long id) 기준 자재 분류 정의 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<MaterialClassDefResponse>> getMaterialClassDef(@PathVariable("id") Long id) {
-        MaterialClassDefResponse result = materialClassDefService.findById(id);
+    public ResponseEntity<?> getMaterialClassDef(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        MaterialClassDefResponse result = materialClassDefService.findById(longId);
         List<MaterialClassDefResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class MaterialClassDefController {
 
     @Operation(summary = "자재 분류 정의 정보 수정", description = "TSID(Long id) 기준 자재 분류 정의 정보 수정 및 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<MaterialClassDefResponse>> updateMaterialClassDef(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateMaterialClassDef(
+            @PathVariable("id") String id,
             @RequestBody MaterialClassDefUpdateRequestDto dto
     ) {
-        MaterialClassDefResponse updated = materialClassDefService.updateMaterialClassDef(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        MaterialClassDefResponse updated = materialClassDefService.updateMaterialClassDef(longId, dto);
         List<MaterialClassDefResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class MaterialClassDefController {
     @Operation(summary = "자재 분류 정의 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteMaterialClassDef(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "Material class def deleted") String eventComment
     ) {
-        materialClassDefService.deleteMaterialClassDef(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        materialClassDefService.deleteMaterialClassDef(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "자재 분류 정의 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteMaterialClassDefs(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            materialClassDefService.deleteMaterialClassDefs(deleteDto.getIds(), "SYSTEM", "Batch material class defs deleted");
+    public ResponseEntity<String> deleteMaterialClassDefs(@RequestBody MaterialClassDefDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        materialClassDefService.deleteMaterialClassDefs(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

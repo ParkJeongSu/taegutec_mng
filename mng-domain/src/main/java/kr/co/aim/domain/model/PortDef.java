@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
-import kr.co.aim.common.Utils.TsidUtils;
+
+import kr.co.aim.common.record.TransactionInfo;import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.PortDefCreateCommand;
 import kr.co.aim.domain.command.PortDefUpdateCommand;
@@ -88,6 +89,17 @@ public class PortDef implements HasTransactionInfo {
         this.setEventTime(command.getTransactionInfo().eventTime());
         this.setEventUser(command.getTransactionInfo().eventUser());
         this.setEventComment(command.getTransactionInfo().eventComment());
+        return this;
+    }
+
+    public PortDef delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.setEventName(tx.eventName());
+            this.setEventTime(tx.eventTime());
+            this.setEventUser(tx.eventUser());
+            this.setEventComment(tx.eventComment());
+        }
+        this.setDataState("DELETED");
         return this;
     }
 }

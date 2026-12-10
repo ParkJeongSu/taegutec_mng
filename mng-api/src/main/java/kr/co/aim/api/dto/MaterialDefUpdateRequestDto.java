@@ -16,7 +16,7 @@ import lombok.Setter;
 public class MaterialDefUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "자재 정의명", example = "MAT-DEF-001")
     private String materialDefName;

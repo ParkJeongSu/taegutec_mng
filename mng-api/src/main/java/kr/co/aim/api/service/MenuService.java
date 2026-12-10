@@ -1,5 +1,7 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.record.TransactionInfo;
+import kr.co.aim.domain.repository.dto.MenuDeleteRequestDto;
 import kr.co.aim.api.dto.MenuCreateRequestDto;
 import kr.co.aim.api.dto.MenuResponse;
 import kr.co.aim.api.dto.MenuUpdateRequestDto;
@@ -350,34 +352,33 @@ public class MenuService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteMenus(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteMenus(List<Long> ids, MenuDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch menu deleted";
+        List<Menu> targets = menuRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Menu> optionalMenu = menuRepository.findById(id);
-            if (optionalMenu.isPresent()) {
-                Menu menu = optionalMenu.get();
-                menu.setEventName("MenuDeleted");
-                menu.setEventTime(now);
-                menu.setEventUser(user);
-                menu.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "MenuDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Menus deleted";
 
-                MenuHistoryEntity historyEntity = menuMapper.toHistoryEntity(menu);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (Menu target : targets) {
+            target.delete(tx);
+            MenuHistoryEntity historyEntity = menuMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         menuRepository.deleteAllByIdInBatch(ids);
-        log.info("Menus batch deleted successfully: [count={}]", ids.size());
+        log.info("Menu batch deleted successfully: [count={}]", ids.size());
     }
 
     /**

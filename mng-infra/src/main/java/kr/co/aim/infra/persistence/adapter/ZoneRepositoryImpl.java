@@ -183,4 +183,17 @@ public class ZoneRepositoryImpl implements ZoneRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? zoneEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<Zone> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ZoneEntity> entities = zoneJpaRepository.findAllById(ids);
+        List<Zone> result = new ArrayList<>();
+        for (ZoneEntity entity : entities) {
+            result.add(zoneMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

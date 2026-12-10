@@ -16,7 +16,7 @@ import lombok.Setter;
 public class FactoryUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "공장명", example = "INSERT")
     private String factoryName;

@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class PortDefSaveRequestDto {
-    private Long id;
+    private String id;
     private String equipmentName;
     private String portName;
     private String factoryName;

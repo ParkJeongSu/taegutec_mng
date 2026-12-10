@@ -25,4 +25,6 @@ public interface InsertAutoTestRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<InsertAutoTest> findAutoTestsWithConditions(InsertAutoTestSearchCondition condition, Pageable pageable);
+
+    List<InsertAutoTest> findAllById(List<Long> ids);
 }

@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.DepartmentDeleteRequestDto;
 import kr.co.aim.api.dto.DepartmentCreateRequestDto;
 import kr.co.aim.api.dto.DepartmentResponse;
 import kr.co.aim.api.dto.DepartmentUpdateRequestDto;
@@ -227,33 +228,32 @@ public class DepartmentService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteDepartments(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteDepartments(List<Long> ids, DepartmentDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch departments deleted";
+        List<Department> targets = departmentRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Department> optionalDepartment = departmentRepository.findById(id);
-            if (optionalDepartment.isPresent()) {
-                Department department = optionalDepartment.get();
-                department.setEventName("DepartmentDeleted");
-                department.setEventTime(now);
-                department.setEventUser(user);
-                department.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "DepartmentDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Departments deleted";
 
-                DepartmentHistoryEntity historyEntity = departmentMapper.toHistoryEntity(department);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (Department target : targets) {
+            target.delete(tx);
+            DepartmentHistoryEntity historyEntity = departmentMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         departmentRepository.deleteAllByIdInBatch(ids);
-        log.info("Departments batch deleted successfully: [count={}]", ids.size());
+        log.info("Department batch deleted successfully: [count={}]", ids.size());
     }
 }

@@ -46,13 +46,19 @@ public class WcsSubTransferRuleController {
      */
     @Operation(summary = "WCS 세부 반송 룰 단건 상세 조회", description = "4개 복합키 기반 단건 상세 조회")
     @GetMapping("/{factoryName}/{equipmentName}/{moduleName}/{routeLinkId}")
-    public ResponseEntity<WcsSubTransferRuleResponse> findById(
+    public ResponseEntity<?> findById(
             @PathVariable String factoryName,
             @PathVariable String equipmentName,
             @PathVariable String moduleName,
-            @PathVariable Long routeLinkId) {
+            @PathVariable String routeLinkId) {
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
         WcsSubTransferRuleResponse response = wcsSubTransferRuleService.findById(
-                factoryName, equipmentName, moduleName, routeLinkId);
+                factoryName, equipmentName, moduleName, longRouteLinkId);
         return ResponseEntity.ok(response);
     }
 
@@ -85,14 +91,20 @@ public class WcsSubTransferRuleController {
      */
     @Operation(summary = "WCS 세부 반송 룰 수정", description = "기존 WCS 세부 반송 룰 정보 수정")
     @PutMapping("/{factoryName}/{equipmentName}/{moduleName}/{routeLinkId}")
-    public ResponseEntity<WcsSubTransferRuleResponse> updateSubTransferRule(
+    public ResponseEntity<?> updateSubTransferRule(
             @PathVariable String factoryName,
             @PathVariable String equipmentName,
             @PathVariable String moduleName,
-            @PathVariable Long routeLinkId,
+            @PathVariable String routeLinkId,
             @RequestBody @Valid WcsSubTransferRuleUpdateRequestDto dto) {
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
         WcsSubTransferRuleResponse response = wcsSubTransferRuleService.updateSubTransferRule(
-                factoryName, equipmentName, moduleName, routeLinkId, dto);
+                factoryName, equipmentName, moduleName, longRouteLinkId, dto);
         return ResponseEntity.ok(response);
     }
 
@@ -101,12 +113,18 @@ public class WcsSubTransferRuleController {
      */
     @Operation(summary = "WCS 세부 반송 룰 삭제", description = "WCS 세부 반송 룰 삭제")
     @DeleteMapping("/{factoryName}/{equipmentName}/{moduleName}/{routeLinkId}")
-    public ResponseEntity<Void> deleteSubTransferRule(
+    public ResponseEntity<?> deleteSubTransferRule(
             @PathVariable String factoryName,
             @PathVariable String equipmentName,
             @PathVariable String moduleName,
-            @PathVariable Long routeLinkId) {
-        wcsSubTransferRuleService.deleteSubTransferRule(factoryName, equipmentName, moduleName, routeLinkId);
+            @PathVariable String routeLinkId) {
+        Long longRouteLinkId;
+        try {
+            longRouteLinkId = Long.parseLong(routeLinkId.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        wcsSubTransferRuleService.deleteSubTransferRule(factoryName, equipmentName, moduleName, longRouteLinkId);
         return ResponseEntity.noContent().build();
     }
 }

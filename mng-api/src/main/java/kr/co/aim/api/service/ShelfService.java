@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.ShelfDeleteRequestDto;
 import kr.co.aim.api.dto.ShelfCreateRequestDto;
 import kr.co.aim.api.dto.ShelfResponse;
 import kr.co.aim.api.dto.ShelfUpdateRequestDto;
@@ -304,44 +305,32 @@ public class ShelfService {
      * TSID(ID) 목록 기반 복수 선반(SHELF) 벌크 삭제 (DELETE batch) 및 SHELF_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteShelfs(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteShelfs(List<Long> ids, ShelfDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<Shelf> targets = shelfRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch Shelfs deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ShelfDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Shelfs deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Shelf> optional = shelfRepository.findById(id);
-            if (optional.isPresent()) {
-                Shelf shelf = optional.get();
-                shelf.setEventName("ShelfDeleted");
-                shelf.setEventTime(now);
-                shelf.setEventUser(user);
-                shelf.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                ShelfHistoryEntity historyEntity = shelfMapper.toHistoryEntity(shelf);
-                historyService.saveHistory(historyEntity);
-            }
+        for (Shelf target : targets) {
+            target.delete(tx);
+            ShelfHistoryEntity historyEntity = shelfMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         shelfRepository.deleteAllByIdInBatch(ids);
-        log.info("Shelfs batch deleted successfully: [count={}]", ids.size());
+        log.info("Shelf batch deleted successfully: [count={}]", ids.size());
     }
 }

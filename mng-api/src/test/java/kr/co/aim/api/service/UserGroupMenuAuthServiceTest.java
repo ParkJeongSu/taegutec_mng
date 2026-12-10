@@ -5,6 +5,7 @@ import kr.co.aim.api.dto.UserGroupMenuAuthCreateRequestDto;
 import kr.co.aim.api.dto.UserGroupMenuAuthResponse;
 import kr.co.aim.api.dto.UserGroupMenuAuthUpdateRequestDto;
 import kr.co.aim.domain.repository.condition.UserGroupMenuAuthSearchCondition;
+import kr.co.aim.domain.repository.dto.UserGroupMenuAuthDeleteRequestDto;
 import kr.co.aim.domain.model.UserGroupMenuAuth;
 import kr.co.aim.domain.repository.UserGroupMenuAuthRepository;
 import kr.co.aim.infra.persistence.entity.UserGroupMenuAuthHistoryEntity;
@@ -260,13 +261,21 @@ class UserGroupMenuAuthServiceTest {
         UserGroupMenuAuth a2 = UserGroupMenuAuth.builder().id(102L).userGroupId(100L).menuId(202L).build();
         UserGroupMenuAuthHistoryEntity historyEntity = mock(UserGroupMenuAuthHistoryEntity.class);
 
-        when(userGroupMenuAuthRepository.findById(101L)).thenReturn(Optional.of(a1));
-        when(userGroupMenuAuthRepository.findById(102L)).thenReturn(Optional.of(a2));
+        List<UserGroupMenuAuth> targets = new ArrayList<>();
+        targets.add(a1);
+        targets.add(a2);
+        when(userGroupMenuAuthRepository.findAllById(ids)).thenReturn(targets);
         when(userGroupMenuAuthMapper.toHistoryEntity(any(UserGroupMenuAuth.class))).thenReturn(historyEntity);
         when(historyService.saveHistory(any(UserGroupMenuAuthHistoryEntity.class))).thenReturn(historyEntity);
 
+        UserGroupMenuAuthDeleteRequestDto deleteDto = UserGroupMenuAuthDeleteRequestDto.builder()
+                .eventName("UserGroupMenuAuthDeleted")
+                .eventUser("ADMIN")
+                .eventComment("다건 권한 삭제")
+                .build();
+
         // when
-        userGroupMenuAuthService.deleteUserGroupMenuAuths(ids, "ADMIN", "다건 권한 삭제");
+        userGroupMenuAuthService.deleteUserGroupMenuAuths(ids, deleteDto);
 
         // then
         verify(historyService, times(2)).saveHistory(any(UserGroupMenuAuthHistoryEntity.class));

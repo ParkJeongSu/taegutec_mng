@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.ZoneDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneCreateRequestDto;
 import kr.co.aim.api.dto.ZoneResponse;
 import kr.co.aim.api.dto.ZoneUpdateRequestDto;
@@ -280,44 +281,32 @@ public class ZoneService {
      * TSID(ID) 목록 기반 복수 존(ZONE) 벌크 삭제 (DELETE batch) 및 ZONE_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteZones(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteZones(List<Long> ids, ZoneDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<Zone> targets = zoneRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch Zones deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ZoneDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Zones deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Zone> optional = zoneRepository.findById(id);
-            if (optional.isPresent()) {
-                Zone zone = optional.get();
-                zone.setEventName("ZoneDeleted");
-                zone.setEventTime(now);
-                zone.setEventUser(user);
-                zone.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                ZoneHistoryEntity historyEntity = zoneMapper.toHistoryEntity(zone);
-                historyService.saveHistory(historyEntity);
-            }
+        for (Zone target : targets) {
+            target.delete(tx);
+            ZoneHistoryEntity historyEntity = zoneMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         zoneRepository.deleteAllByIdInBatch(ids);
-        log.info("Zones batch deleted successfully: [count={}]", ids.size());
+        log.info("Zone batch deleted successfully: [count={}]", ids.size());
     }
 }

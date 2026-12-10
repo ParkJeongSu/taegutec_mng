@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.service.EquipmentGroupDefService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
+import kr.co.aim.domain.repository.dto.EquipmentGroupDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.EquipmentGroupDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.EquipmentGroupDefSearchCondition;
 import kr.co.aim.domain.model.EquipmentGroupDef;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -44,8 +46,14 @@ public class EquipmentGroupDefController {
 
     @Operation(summary = "Equipment Group Def 상세 조회")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<EquipmentGroupDef>> getEquipmentGroupDef(@PathVariable("id") Long id) {
-        EquipmentGroupDef result = equipmentGroupDefService.findById(id);
+    public ResponseEntity<?> getEquipmentGroupDef(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        EquipmentGroupDef result = equipmentGroupDefService.findById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 
@@ -58,18 +66,39 @@ public class EquipmentGroupDefController {
 
     @Operation(summary = "Equipment Group Def 수정")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<EquipmentGroupDef>> updateEquipmentGroupDef(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateEquipmentGroupDef(
+            @PathVariable("id") String id,
             @RequestBody EquipmentGroupDefSaveRequestDto dto
     ) {
+        try {
+            Long.parseLong(id.trim());
+            if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+                dto.setId(id.trim());
+            } else {
+                Long.parseLong(dto.getId().trim());
+            }
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
         EquipmentGroupDef modified = equipmentGroupDefService.updateEquipmentGroupDef(dto);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(modified), PageRequest.of(0, 1), 1));
     }
 
     @Operation(summary = "Equipment Group Def 복수 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteEquipmentGroupDefs(@RequestBody List<Long> ids) {
-        equipmentGroupDefService.deleteEquipmentGroupDefs(ids);
+    public ResponseEntity<String> deleteEquipmentGroupDefs(@RequestBody EquipmentGroupDefDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        equipmentGroupDefService.deleteEquipmentGroupDefs(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

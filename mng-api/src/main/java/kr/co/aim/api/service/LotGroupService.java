@@ -1,8 +1,12 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.repository.condition.LotGroupSearchCondition;
 import kr.co.aim.domain.model.LotGroup;
 import kr.co.aim.domain.repository.LotGroupRepository;
+import kr.co.aim.domain.repository.dto.LotGroupDeleteRequestDto;
+import kr.co.aim.infra.persistence.entity.LotGroupHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.LotGroupMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -19,6 +23,8 @@ import java.util.Optional;
 public class LotGroupService {
 
     private final LotGroupRepository lotGroupRepository;
+    private final LotGroupMapper lotGroupMapper;
+    private final HistoryService historyService;
 
     @Transactional(value = "mssqlTransactionManager")
     public LotGroup save(LotGroup lot) {
@@ -40,8 +46,27 @@ public class LotGroupService {
     }
 
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteAllByIdInBatch(List<Long> ids) {
+    public void deleteLotGroups(List<Long> ids, LotGroupDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) return;
+
+        List<LotGroup> targets = lotGroupRepository.findAllById(ids);
+        if (targets.isEmpty()) return;
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "LotGroupDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch LotGroups deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (LotGroup target : targets) {
+            target.delete(tx);
+            LotGroupHistoryEntity historyEntity = lotGroupMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         lotGroupRepository.deleteAllByIdInBatch(ids);
     }
 

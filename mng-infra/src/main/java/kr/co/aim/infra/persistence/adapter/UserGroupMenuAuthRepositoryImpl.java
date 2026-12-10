@@ -294,4 +294,17 @@ public class UserGroupMenuAuthRepositoryImpl implements UserGroupMenuAuthReposit
     private BooleanExpression authDeleteEq(String authDelete) {
         return StringUtils.hasText(authDelete) ? userGroupMenuAuthEntity.authDelete.equalsIgnoreCase(authDelete) : null;
     }
+
+    @Override
+    public List<UserGroupMenuAuth> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<UserGroupMenuAuthEntity> entities = userGroupMenuAuthJpaRepository.findAllById(ids);
+        List<UserGroupMenuAuth> result = new ArrayList<>();
+        for (UserGroupMenuAuthEntity entity : entities) {
+            result.add(userGroupMenuAuthMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

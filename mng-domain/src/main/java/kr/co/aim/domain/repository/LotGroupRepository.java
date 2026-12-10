@@ -18,4 +18,6 @@ public interface LotGroupRepository {
     void deleteAllByIdInBatch(List<Long> ids);
     List<LotGroupHistory> findLotGroupHistoryByPeriod(LocalDateTime start, LocalDateTime end);
     Page<LotGroup> findLotGroupWithConditions(LotGroupSearchCondition condition, Pageable pageable);
+
+    List<LotGroup> findAllById(List<Long> ids);
 }

@@ -23,4 +23,6 @@ public interface InsertAutoRelocationTestRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<InsertAutoRelocationTest> findAutoRelocationTestsWithConditions(InsertAutoRelocationTestSearchCondition condition, Pageable pageable);
+
+    List<InsertAutoRelocationTest> findAllById(List<Long> ids);
 }

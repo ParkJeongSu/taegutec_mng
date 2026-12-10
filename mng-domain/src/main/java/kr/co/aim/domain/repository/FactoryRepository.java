@@ -23,4 +23,6 @@ public interface FactoryRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Factory> findFactorysWithConditions(FactorySearchCondition condition, Pageable pageable);
+
+    List<Factory> findAllById(List<Long> ids);
 }

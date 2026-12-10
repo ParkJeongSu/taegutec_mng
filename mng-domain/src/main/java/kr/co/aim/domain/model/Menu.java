@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import lombok.*;
 
@@ -28,4 +29,14 @@ public class Menu implements HasTransactionInfo {
     private LocalDateTime eventTime;
     private String eventUser;
     private String eventComment;
+
+    public Menu delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.setEventName(tx.eventName());
+            this.setEventTime(tx.eventTime());
+            this.setEventUser(tx.eventUser());
+            this.setEventComment(tx.eventComment());
+        }
+        return this;
+    }
 }

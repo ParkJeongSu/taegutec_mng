@@ -124,4 +124,17 @@ public class EquipmentDefRepositoryImpl implements EquipmentDefRepository {
     public void deleteAllByIdInBatch(List<Long> ids) {
         equipmentDefJpaRepository.deleteAllByIdInBatch(ids);
     }
+
+    @Override
+    public List<EquipmentDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<EquipmentDefEntity> entities = equipmentDefJpaRepository.findAllById(ids);
+        List<EquipmentDef> result = new ArrayList<>();
+        for (EquipmentDefEntity entity : entities) {
+            result.add(equipmentDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

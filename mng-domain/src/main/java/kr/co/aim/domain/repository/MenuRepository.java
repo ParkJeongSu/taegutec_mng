@@ -22,4 +22,6 @@ public interface MenuRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     List<Menu> findAuthorizedMenusByUserId(String userId);
+
+    List<Menu> findAllById(List<Long> ids);
 }

@@ -20,4 +20,6 @@ public interface PasswordPolicyRepository {
     void deleteById(Long id);
 
     void deleteAllByIdInBatch(List<Long> ids);
+
+    List<PasswordPolicy> findAllById(List<Long> ids);
 }

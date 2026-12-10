@@ -20,4 +20,6 @@ public interface UserGroupRepository {
     void deleteById(Long id);
 
     void deleteAllByIdInBatch(List<Long> ids);
+
+    List<UserGroup> findAllById(List<Long> ids);
 }

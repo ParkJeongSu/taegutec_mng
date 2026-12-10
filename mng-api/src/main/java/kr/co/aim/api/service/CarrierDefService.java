@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.CarrierDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.CarrierDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.CarrierDefSearchCondition;
 import kr.co.aim.common.record.TransactionInfo;
@@ -83,9 +84,13 @@ public class CarrierDefService {
     }
 
     // [Update] 기준정보 수정
-    @Transactional
+    @Transactional(value = "mssqlTransactionManager")
     public CarrierDef updateCarrierDef(CarrierDefSaveRequestDto dto) {
-        Optional<CarrierDef> carrierDefOptional = carrierDefRepository.findById(dto.getId());
+        if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 기준정보 ID가 누락되었습니다.");
+        }
+        Long id = Long.parseLong(dto.getId().trim());
+        Optional<CarrierDef> carrierDefOptional = carrierDefRepository.findById(id);
         if (carrierDefOptional.isEmpty()) {
             throw new IllegalArgumentException("수정할 대상 기준정보가 없습니다. ID: " + dto.getId());
         }
@@ -122,11 +127,31 @@ public class CarrierDefService {
     }
 
     // [Delete] 배치 벌크 삭제 처리
-    @Transactional
-    public void deleteCarrierDefs(List<Long> ids) {
+    @Transactional(value = "mssqlTransactionManager")
+    public void deleteCarrierDefs(List<Long> ids, CarrierDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
+        List<CarrierDef> targets = carrierDefRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "CarrierDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch CarrierDefs deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (CarrierDef target : targets) {
+            target.delete(tx);
+            CarrierDefHistoryEntity historyEntity = carrierDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         carrierDefRepository.deleteAllByIdInBatch(ids);
     }
 

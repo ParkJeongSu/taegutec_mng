@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.InsertAutoRelocationTestDeleteRequestDto;
 import kr.co.aim.api.dto.InsertAutoRelocationTestCreateRequestDto;
 import kr.co.aim.api.dto.InsertAutoRelocationTestResponse;
 import kr.co.aim.api.dto.InsertAutoRelocationTestUpdateRequestDto;
@@ -48,8 +48,14 @@ public class InsertAutoRelocationTestController {
 
     @Operation(summary = "특정 자동 재배치 테스트 상세 조회", description = "TSID(Long id) 기준 자동 재배치 테스트 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<InsertAutoRelocationTestResponse>> getAutoRelocationTest(@PathVariable("id") Long id) {
-        InsertAutoRelocationTestResponse result = insertAutoRelocationTestService.findById(id);
+    public ResponseEntity<?> getAutoRelocationTest(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        InsertAutoRelocationTestResponse result = insertAutoRelocationTestService.findById(longId);
         List<InsertAutoRelocationTestResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -66,11 +72,17 @@ public class InsertAutoRelocationTestController {
 
     @Operation(summary = "자동 재배치 테스트 정보 수정", description = "TSID(Long id) 기준 자동 재배치 테스트 설정 정보 수정")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<InsertAutoRelocationTestResponse>> updateAutoRelocationTest(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateAutoRelocationTest(
+            @PathVariable("id") String id,
             @RequestBody InsertAutoRelocationTestUpdateRequestDto dto
     ) {
-        InsertAutoRelocationTestResponse updated = insertAutoRelocationTestService.updateAutoRelocationTest(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        InsertAutoRelocationTestResponse updated = insertAutoRelocationTestService.updateAutoRelocationTest(longId, dto);
         List<InsertAutoRelocationTestResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -78,17 +90,32 @@ public class InsertAutoRelocationTestController {
 
     @Operation(summary = "자동 재배치 테스트 단건 삭제", description = "TSID(Long id) 기준 자동 재배치 테스트 삭제")
     @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteAutoRelocationTest(@PathVariable("id") Long id) {
-        insertAutoRelocationTestService.deleteAutoRelocationTest(id);
+    public ResponseEntity<String> deleteAutoRelocationTest(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        insertAutoRelocationTestService.deleteAutoRelocationTest(longId);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "자동 재배치 테스트 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteAutoRelocationTests(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            insertAutoRelocationTestService.deleteAutoRelocationTests(deleteDto.getIds());
+    public ResponseEntity<String> deleteAutoRelocationTests(@RequestBody InsertAutoRelocationTestDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        insertAutoRelocationTestService.deleteAutoRelocationTests(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

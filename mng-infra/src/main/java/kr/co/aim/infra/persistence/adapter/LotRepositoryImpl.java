@@ -230,4 +230,17 @@ public class LotRepositoryImpl implements LotRepository {
 
 
 
+
+    @Override
+    public List<Lot> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<LotEntity> entities = jpaRepository.findAllById(ids);
+        List<Lot> result = new ArrayList<>();
+        for (LotEntity entity : entities) {
+            result.add(mapper.toDomain(entity));
+        }
+        return result;
+    }
 }

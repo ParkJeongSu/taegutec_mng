@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.EquipmentGroupDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.EquipmentGroupDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.EquipmentGroupDefSearchCondition;
 import kr.co.aim.common.enums.EventName;
@@ -65,7 +66,11 @@ public class EquipmentGroupDefService {
 
     @Transactional(value = "mssqlTransactionManager")
     public EquipmentGroupDef updateEquipmentGroupDef(EquipmentGroupDefSaveRequestDto dto) {
-        Optional<EquipmentGroupDef> optional = equipmentGroupDefRepository.findById(dto.getId());
+        if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 설비그룹 기준정보 ID가 누락되었습니다.");
+        }
+        Long id = Long.parseLong(dto.getId().trim());
+        Optional<EquipmentGroupDef> optional = equipmentGroupDefRepository.findById(id);
         if (optional.isEmpty()) {
             throw new IllegalArgumentException("수정할 대상 설비그룹 기준정보가 없습니다. ID: " + dto.getId());
         }
@@ -89,8 +94,27 @@ public class EquipmentGroupDefService {
     }
 
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteEquipmentGroupDefs(List<Long> ids) {
+    public void deleteEquipmentGroupDefs(List<Long> ids, EquipmentGroupDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) return;
+
+        List<EquipmentGroupDef> targets = equipmentGroupDefRepository.findAllById(ids);
+        if (targets.isEmpty()) return;
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "EquipmentGroupDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch EquipmentGroupDefs deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (EquipmentGroupDef target : targets) {
+            target.delete(tx);
+            EquipmentGroupDefHistoryEntity historyEntity = equipmentGroupDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         equipmentGroupDefRepository.deleteAllByIdInBatch(ids);
     }
 }

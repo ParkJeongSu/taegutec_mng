@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.UserGroupMenuAuthDeleteRequestDto;
 import kr.co.aim.api.dto.UserGroupMenuAuthBatchSaveRequestDto;
 import kr.co.aim.api.dto.UserGroupMenuAuthCreateRequestDto;
 import kr.co.aim.api.dto.UserGroupMenuAuthResponse;
@@ -343,33 +344,32 @@ public class UserGroupMenuAuthService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteUserGroupMenuAuths(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteUserGroupMenuAuths(List<Long> ids, UserGroupMenuAuthDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch user group menu auth deleted";
+        List<UserGroupMenuAuth> targets = userGroupMenuAuthRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<UserGroupMenuAuth> optionalAuth = userGroupMenuAuthRepository.findById(id);
-            if (optionalAuth.isPresent()) {
-                UserGroupMenuAuth auth = optionalAuth.get();
-                auth.setEventName("UserGroupMenuAuthDeleted");
-                auth.setEventTime(now);
-                auth.setEventUser(user);
-                auth.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "UserGroupMenuAuthDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch UserGroupMenuAuths deleted";
 
-                UserGroupMenuAuthHistoryEntity historyEntity = userGroupMenuAuthMapper.toHistoryEntity(auth);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (UserGroupMenuAuth target : targets) {
+            target.delete(tx);
+            UserGroupMenuAuthHistoryEntity historyEntity = userGroupMenuAuthMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         userGroupMenuAuthRepository.deleteAllByIdInBatch(ids);
-        log.info("UserGroupMenuAuths batch deleted successfully: [count={}]", ids.size());
+        log.info("UserGroupMenuAuth batch deleted successfully: [count={}]", ids.size());
     }
 }

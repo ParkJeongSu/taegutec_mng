@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.SysUserDeleteRequestDto;
 import kr.co.aim.api.dto.SysUserCreateRequestDto;
 import kr.co.aim.api.dto.SysUserResponse;
 import kr.co.aim.api.dto.SysUserUpdateRequestDto;
@@ -275,33 +276,32 @@ public class SysUserService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteUsers(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteUsers(List<Long> ids, SysUserDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch user deleted";
+        List<SysUser> targets = userRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<SysUser> optionalUser = userRepository.findById(id);
-            if (optionalUser.isPresent()) {
-                SysUser sysUser = optionalUser.get();
-                sysUser.setEventName("UserDeleted");
-                sysUser.setEventTime(now);
-                sysUser.setEventUser(user);
-                sysUser.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "UserDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Users deleted";
 
-                SysUserHistoryEntity historyEntity = sysUserMapper.toHistoryEntity(sysUser);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (SysUser target : targets) {
+            target.delete(tx);
+            SysUserHistoryEntity historyEntity = sysUserMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         userRepository.deleteAllByIdInBatch(ids);
-        log.info("SysUsers batch deleted successfully: [count={}]", ids.size());
+        log.info("SysUser batch deleted successfully: [count={}]", ids.size());
     }
 }

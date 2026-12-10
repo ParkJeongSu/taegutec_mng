@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.enums.MantiRequestState;
 import kr.co.aim.common.enums.ProcessStatus;
@@ -169,5 +170,15 @@ public class Lot implements HasTransactionInfo {
         setRrnRequestState(RRNRequestState.REQUESTED.getValue());
         setRrnRequestTime(command.getTransactionInfo().eventTime());
         setRrnReplyTime(null);
+    }
+
+    public Lot delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.setEventName(tx.eventName());
+            this.setEventTime(tx.eventTime());
+            this.setEventUser(tx.eventUser());
+            this.setEventComment(tx.eventComment());
+        }
+        return this;
     }
 }

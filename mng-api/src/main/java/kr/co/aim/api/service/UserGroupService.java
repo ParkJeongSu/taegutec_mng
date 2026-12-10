@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.UserGroupDeleteRequestDto;
 import kr.co.aim.api.dto.UserGroupCreateRequestDto;
 import kr.co.aim.api.dto.UserGroupResponse;
 import kr.co.aim.api.dto.UserGroupUpdateRequestDto;
@@ -271,33 +272,32 @@ public class UserGroupService {
      * - 배치 일괄 삭제
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteUserGroups(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteUserGroups(List<Long> ids, UserGroupDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user = (eventUser != null && !eventUser.trim().isEmpty()) ? eventUser.trim() : "SYSTEM";
-        String comment = (eventComment != null && !eventComment.trim().isEmpty()) ? eventComment.trim() : "Batch user group deleted";
+        List<UserGroup> targets = userGroupRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
+        }
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<UserGroup> optionalGroup = userGroupRepository.findById(id);
-            if (optionalGroup.isPresent()) {
-                UserGroup userGroup = optionalGroup.get();
-                userGroup.setEventName("UserGroupDeleted");
-                userGroup.setEventTime(now);
-                userGroup.setEventUser(user);
-                userGroup.setEventComment(comment);
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "UserGroupDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch UserGroups deleted";
 
-                UserGroupHistoryEntity historyEntity = userGroupMapper.toHistoryEntity(userGroup);
-                historyService.saveHistory(historyEntity);
-            }
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (UserGroup target : targets) {
+            target.delete(tx);
+            UserGroupHistoryEntity historyEntity = userGroupMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         userGroupRepository.deleteAllByIdInBatch(ids);
-        log.info("UserGroups batch deleted successfully: [count={}]", ids.size());
+        log.info("UserGroup batch deleted successfully: [count={}]", ids.size());
     }
 }

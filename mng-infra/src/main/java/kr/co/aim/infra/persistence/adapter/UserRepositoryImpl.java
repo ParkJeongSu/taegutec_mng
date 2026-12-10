@@ -234,5 +234,17 @@ public class UserRepositoryImpl implements UserRepository {
     private BooleanExpression userStateContains(String userState) {
         return StringUtils.hasText(userState) ? sysUserEntity.userState.contains(userState) : null;
     }
-}
 
+    @Override
+    public List<SysUser> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<SysUserEntity> entities = sysUserJpaRepository.findAllById(ids);
+        List<SysUser> result = new ArrayList<>();
+        for (SysUserEntity entity : entities) {
+            result.add(sysUserMapper.toDomain(entity));
+        }
+        return result;
+    }
+}

@@ -16,7 +16,7 @@ import lombok.Setter;
 public class ZoneUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "존 이름", example = "ZONE-A")
     private String zoneName;

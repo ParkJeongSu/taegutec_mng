@@ -220,4 +220,17 @@ public class CarrierDefRepositoryImpl implements CarrierDefRepository {
     private BooleanExpression cleanCountLimitEq(Integer cleanCountLimit) {
         return cleanCountLimit != null ? carrierDefEntity.cleanCountLimit.eq(cleanCountLimit) : null;
     }
+
+    @Override
+    public List<CarrierDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<CarrierDefEntity> entities = carrierDefJpaRepository.findAllById(ids);
+        List<CarrierDef> result = new ArrayList<>();
+        for (CarrierDefEntity entity : entities) {
+            result.add(carrierDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

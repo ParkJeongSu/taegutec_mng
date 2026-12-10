@@ -16,7 +16,7 @@ import lombok.Setter;
 public class WorkStationUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "작업 스테이션명", example = "WS-01")
     private String workStationName;

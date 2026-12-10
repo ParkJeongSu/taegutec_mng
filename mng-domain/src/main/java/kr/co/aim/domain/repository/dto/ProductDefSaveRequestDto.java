@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class ProductDefSaveRequestDto {
-    private Long id;
+    private String id;
     private String productDefName;
     private String factoryName;
     private String description1;

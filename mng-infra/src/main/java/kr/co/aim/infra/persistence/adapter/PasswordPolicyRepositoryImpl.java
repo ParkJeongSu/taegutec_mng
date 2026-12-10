@@ -76,4 +76,17 @@ public class PasswordPolicyRepositoryImpl implements PasswordPolicyRepository {
     public void deleteAllByIdInBatch(List<Long> ids) {
         passwordPolicyJpaRepository.deleteAllByIdInBatch(ids);
     }
+
+    @Override
+    public List<PasswordPolicy> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<PasswordPolicyEntity> entities = passwordPolicyJpaRepository.findAllById(ids);
+        List<PasswordPolicy> result = new ArrayList<>();
+        for (PasswordPolicyEntity entity : entities) {
+            result.add(passwordPolicyMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

@@ -199,4 +199,17 @@ public class MaterialClassDefRepositoryImpl implements MaterialClassDefRepositor
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? materialClassDefEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<MaterialClassDef> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<MaterialClassDefEntity> entities = materialClassDefJpaRepository.findAllById(ids);
+        List<MaterialClassDef> result = new ArrayList<>();
+        for (MaterialClassDefEntity entity : entities) {
+            result.add(materialClassDefMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

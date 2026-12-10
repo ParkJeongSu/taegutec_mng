@@ -25,5 +25,6 @@ public interface UserRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<SysUser> findUserWithConditions(SysUserSearchCondition condition, Pageable pageable);
-}
 
+    List<SysUser> findAllById(List<Long> ids);
+}

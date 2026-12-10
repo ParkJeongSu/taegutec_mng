@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.SiteDeleteRequestDto;
 import kr.co.aim.api.dto.SiteCreateRequestDto;
 import kr.co.aim.api.dto.SiteResponse;
 import kr.co.aim.api.dto.SiteUpdateRequestDto;
@@ -256,44 +257,32 @@ public class SiteService {
      * TSID(ID) 목록 기반 복수 사이트(SITE) 벌크 삭제 (DELETE batch) 및 SITE_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteSites(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteSites(List<Long> ids, SiteDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<Site> targets = siteRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch Sites deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "SiteDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Sites deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Site> optional = siteRepository.findById(id);
-            if (optional.isPresent()) {
-                Site site = optional.get();
-                site.setEventName("SiteDeleted");
-                site.setEventTime(now);
-                site.setEventUser(user);
-                site.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                SiteHistoryEntity historyEntity = siteMapper.toHistoryEntity(site);
-                historyService.saveHistory(historyEntity);
-            }
+        for (Site target : targets) {
+            target.delete(tx);
+            SiteHistoryEntity historyEntity = siteMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         siteRepository.deleteAllByIdInBatch(ids);
-        log.info("Sites batch deleted successfully: [count={}]", ids.size());
+        log.info("Site batch deleted successfully: [count={}]", ids.size());
     }
 }

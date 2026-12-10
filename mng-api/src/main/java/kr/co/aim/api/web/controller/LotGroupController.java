@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.service.LotGroupService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.LotGroupSearchCondition;
+import kr.co.aim.domain.repository.dto.LotGroupDeleteRequestDto;
 import kr.co.aim.domain.model.LotGroup;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -43,15 +45,32 @@ public class LotGroupController {
 
     @Operation(summary = "LotGroup 상세 조회")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<LotGroup>> getLotGroup(@PathVariable("id") Long id) {
-        LotGroup result = lotGroupService.findById(id);
+    public ResponseEntity<?> getLotGroup(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        LotGroup result = lotGroupService.findById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 
     @Operation(summary = "LotGroup 복수 삭제")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteLotGroups(@RequestBody List<Long> ids) {
-        lotGroupService.deleteAllByIdInBatch(ids);
+    public ResponseEntity<String> deleteLotGroups(@RequestBody LotGroupDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
+        }
+        lotGroupService.deleteLotGroups(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

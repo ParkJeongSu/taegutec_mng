@@ -7,6 +7,7 @@ import kr.co.aim.api.dto.InsertAutoTestResultResponse;
 import kr.co.aim.api.dto.InsertAutoTestUpdateRequestDto;
 import kr.co.aim.domain.repository.condition.InsertAutoTestResultSearchCondition;
 import kr.co.aim.domain.repository.condition.InsertAutoTestSearchCondition;
+import kr.co.aim.domain.repository.dto.InsertAutoTestDeleteRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.InsertAutoTestCreateCommand;
 import kr.co.aim.domain.command.InsertAutoTestResultCreateCommand;
@@ -172,7 +173,7 @@ public class InsertAutoTestService {
      * TSID(ID) 목록 기반 복수 자동 테스트 벌크 삭제 (DELETE batch)
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteAutoTests(List<Long> ids) {
+    public void deleteAutoTests(List<Long> ids, InsertAutoTestDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }

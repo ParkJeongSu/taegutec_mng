@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class EquipmentGroupDefSaveRequestDto {
-    private Long id;
+    private String id;
     private String equipmentGroupName;
     private String description;
     private String checkOutState;

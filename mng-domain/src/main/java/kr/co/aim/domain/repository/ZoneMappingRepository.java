@@ -21,4 +21,6 @@ public interface ZoneMappingRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<ZoneMapping> findZoneMappingsWithConditions(ZoneMappingSearchCondition condition, Pageable pageable);
+
+    List<ZoneMapping> findAllById(List<Long> ids);
 }

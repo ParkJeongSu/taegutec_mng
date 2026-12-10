@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.FactoryDeleteRequestDto;
 import kr.co.aim.api.dto.FactoryCreateRequestDto;
 import kr.co.aim.api.dto.FactoryResponse;
 import kr.co.aim.api.dto.FactoryUpdateRequestDto;
@@ -256,44 +257,32 @@ public class FactoryService {
      * TSID(ID) 목록 기반 복수 공장(FACTORY) 벌크 삭제 (DELETE batch) 및 FACTORY_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteFactorys(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteFactorys(List<Long> ids, FactoryDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<Factory> targets = factoryRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch Factorys deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "FactoryDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Factorys deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Factory> optional = factoryRepository.findById(id);
-            if (optional.isPresent()) {
-                Factory factory = optional.get();
-                factory.setEventName("FactoryDeleted");
-                factory.setEventTime(now);
-                factory.setEventUser(user);
-                factory.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                FactoryHistoryEntity historyEntity = factoryMapper.toHistoryEntity(factory);
-                historyService.saveHistory(historyEntity);
-            }
+        for (Factory target : targets) {
+            target.delete(tx);
+            FactoryHistoryEntity historyEntity = factoryMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         factoryRepository.deleteAllByIdInBatch(ids);
-        log.info("Factorys batch deleted successfully: [count={}]", ids.size());
+        log.info("Factory batch deleted successfully: [count={}]", ids.size());
     }
 }

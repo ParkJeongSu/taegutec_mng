@@ -1,6 +1,7 @@
 package kr.co.aim.api.service;
 
 import kr.co.aim.domain.repository.condition.ProductDefSearchCondition;
+import kr.co.aim.domain.repository.dto.ProductDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.ProductDefSaveRequestDto;
 import kr.co.aim.domain.repository.dto.powder.IdocH2PartMResponseDto;
 import kr.co.aim.common.enums.EventName;
@@ -84,15 +85,38 @@ public class ProductDefService {
         return productDef;
     }
 
-    @Transactional
-    public void deleteProductDefs(List<Long> ids) {
+    @Transactional(value = "mssqlTransactionManager")
+    public void deleteProductDefs(List<Long> ids, ProductDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) return;
+
+        List<ProductDef> targets = productDefRepository.findAllById(ids);
+        if (targets.isEmpty()) return;
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "ProductDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch ProductDefs deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (ProductDef target : targets) {
+            target.delete(tx);
+            ProductDefHistoryEntity historyEntity = productDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         productDefRepository.deleteAllByIdInBatch(ids);
     }
 
-    @Transactional
+    @Transactional(value = "mssqlTransactionManager")
     public ProductDef updateProductDef(ProductDefSaveRequestDto dto) {
-        Optional<ProductDef> optional = productDefRepository.findById(dto.getId());
+        if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 제품 기준정보 ID가 누락되었습니다.");
+        }
+        Long id = Long.parseLong(dto.getId().trim());
+        Optional<ProductDef> optional = productDefRepository.findById(id);
         if (optional.isEmpty()) {
             throw new IllegalArgumentException("수정할 대상 제품 기준정보가 없습니다. ID: " + dto.getId());
         }

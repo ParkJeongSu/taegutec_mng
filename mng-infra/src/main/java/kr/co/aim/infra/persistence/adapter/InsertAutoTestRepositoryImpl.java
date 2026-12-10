@@ -191,4 +191,17 @@ public class InsertAutoTestRepositoryImpl implements InsertAutoTestRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? insertAutoTestEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<InsertAutoTest> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<InsertAutoTestEntity> entities = insertAutoTestJpaRepository.findAllById(ids);
+        List<InsertAutoTest> result = new ArrayList<>();
+        for (InsertAutoTestEntity entity : entities) {
+            result.add(insertAutoTestMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

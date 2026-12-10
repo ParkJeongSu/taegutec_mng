@@ -23,4 +23,6 @@ public interface ShelfRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Shelf> findShelfsWithConditions(ShelfSearchCondition condition, Pageable pageable);
+
+    List<Shelf> findAllById(List<Long> ids);
 }

@@ -40,4 +40,6 @@ public interface CarrierDefRepository {
     Page<CarrierDef> findCarrierDefWithConditions(CarrierDefSearchCondition condition, Pageable pageable);
 
     void deleteAllByIdInBatch(List<Long>ids);
+
+    List<CarrierDef> findAllById(List<Long> ids);
 }

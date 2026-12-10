@@ -23,4 +23,6 @@ public interface MaterialDefRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<MaterialDef> findMaterialDefsWithConditions(MaterialDefSearchCondition condition, Pageable pageable);
+
+    List<MaterialDef> findAllById(List<Long> ids);
 }

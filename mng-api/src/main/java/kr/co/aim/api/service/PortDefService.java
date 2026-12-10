@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.PortDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.PortDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.PortDefSearchCondition;
 import kr.co.aim.common.record.TransactionInfo;
@@ -86,7 +87,11 @@ public class PortDefService {
 
     @Transactional(value = "mssqlTransactionManager")
     public PortDef updatePortDef(PortDefSaveRequestDto dto) {
-        Optional<PortDef> optional = portDefRepository.findById(dto.getId());
+        if (dto.getId() == null || dto.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("수정할 대상 포트 기준정보 ID가 누락되었습니다.");
+        }
+        Long id = Long.parseLong(dto.getId().trim());
+        Optional<PortDef> optional = portDefRepository.findById(id);
         if (optional.isEmpty()) {
             throw new IllegalArgumentException("수정할 대상 포트 기준정보가 없습니다. ID: " + dto.getId());
         }
@@ -121,8 +126,27 @@ public class PortDefService {
     }
 
     @Transactional(value = "mssqlTransactionManager")
-    public void deletePortDefs(List<Long> ids) {
+    public void deletePortDefs(List<Long> ids, PortDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) return;
+
+        List<PortDef> targets = portDefRepository.findAllById(ids);
+        if (targets.isEmpty()) return;
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "PortDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch PortDefs deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (PortDef target : targets) {
+            target.delete(tx);
+            PortDefHistoryEntity historyEntity = portDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         portDefRepository.deleteAllByIdInBatch(ids);
     }
 

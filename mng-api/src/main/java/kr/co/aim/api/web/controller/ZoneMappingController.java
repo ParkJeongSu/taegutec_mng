@@ -2,7 +2,7 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.api.dto.DeleteItemListDto;
+import kr.co.aim.domain.repository.dto.ZoneMappingDeleteRequestDto;
 import kr.co.aim.api.dto.ZoneMappingCreateRequestDto;
 import kr.co.aim.api.dto.ZoneMappingResponse;
 import kr.co.aim.api.dto.ZoneMappingUpdateRequestDto;
@@ -46,8 +46,14 @@ public class ZoneMappingController {
 
     @Operation(summary = "특정 존 매핑(ZONE_MAPPING) 상세 조회", description = "TSID(Long id) 기준 존 매핑(ZONE_MAPPING) 상세 정보 Page 반환")
     @GetMapping("/{id}")
-    public ResponseEntity<Page<ZoneMappingResponse>> getZoneMapping(@PathVariable("id") Long id) {
-        ZoneMappingResponse result = zoneMappingService.findById(id);
+    public ResponseEntity<?> getZoneMapping(@PathVariable("id") String id) {
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneMappingResponse result = zoneMappingService.findById(longId);
         List<ZoneMappingResponse> list = new ArrayList<>();
         list.add(result);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -64,11 +70,17 @@ public class ZoneMappingController {
 
     @Operation(summary = "존 매핑(ZONE_MAPPING) 정보 수정", description = "TSID(Long id) 기준 존 매핑(ZONE_MAPPING) 정보 수정 및 ZONE_MAPPING_HISTORY 이력 적재")
     @PutMapping("/{id}")
-    public ResponseEntity<Page<ZoneMappingResponse>> updateZoneMapping(
-            @PathVariable("id") Long id,
+    public ResponseEntity<?> updateZoneMapping(
+            @PathVariable("id") String id,
             @RequestBody ZoneMappingUpdateRequestDto dto
     ) {
-        ZoneMappingResponse updated = zoneMappingService.updateZoneMapping(id, dto);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        ZoneMappingResponse updated = zoneMappingService.updateZoneMapping(longId, dto);
         List<ZoneMappingResponse> list = new ArrayList<>();
         list.add(updated);
         return ResponseEntity.ok(new PageImpl<>(list, PageRequest.of(0, 1), 1));
@@ -77,20 +89,35 @@ public class ZoneMappingController {
     @Operation(summary = "존 매핑(ZONE_MAPPING) 단건 삭제", description = "TSID(Long id) 기준 단건 삭제 및 ZONE_MAPPING_HISTORY 삭제 이력 적재")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteZoneMapping(
-            @PathVariable("id") Long id,
+            @PathVariable("id") String id,
             @RequestParam(value = "eventUser", required = false, defaultValue = "SYSTEM") String eventUser,
             @RequestParam(value = "eventComment", required = false, defaultValue = "ZoneMapping deleted") String eventComment
     ) {
-        zoneMappingService.deleteZoneMapping(id, eventUser, eventComment);
+        Long longId;
+        try {
+            longId = Long.parseLong(id.trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        zoneMappingService.deleteZoneMapping(longId, eventUser, eventComment);
         return ResponseEntity.ok("SUCCESS");
     }
 
     @Operation(summary = "존 매핑(ZONE_MAPPING) 복수 벌크 삭제", description = "선택된 TSID(ID) 리스트에 대한 In-Batch 벌크 삭제 및 ZONE_MAPPING_HISTORY 삭제 이력 적재")
     @DeleteMapping("/batch-delete")
-    public ResponseEntity<String> deleteZoneMappings(@RequestBody DeleteItemListDto deleteDto) {
-        if (deleteDto != null && deleteDto.getIds() != null) {
-            zoneMappingService.deleteZoneMappings(deleteDto.getIds(), "SYSTEM", "Batch ZoneMappings deleted");
+    public ResponseEntity<String> deleteZoneMappings(@RequestBody ZoneMappingDeleteRequestDto dto) {
+        List<Long> longIds = new ArrayList<>();
+
+        if (dto != null && dto.getIds() != null) {
+            try {
+                for (String id : dto.getIds()) {
+                    longIds.add(Long.parseLong(id.trim()));
+                }
+            } catch (NumberFormatException e) {
+                return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+            }
         }
+        zoneMappingService.deleteZoneMappings(longIds, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }

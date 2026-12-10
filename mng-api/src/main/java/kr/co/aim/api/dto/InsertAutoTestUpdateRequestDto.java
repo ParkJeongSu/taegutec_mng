@@ -16,7 +16,7 @@ import lombok.Setter;
 public class InsertAutoTestUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "창고 이름", example = "WH-01")
     private String wareHouseName;

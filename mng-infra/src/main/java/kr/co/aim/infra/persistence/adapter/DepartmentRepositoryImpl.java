@@ -169,4 +169,17 @@ public class DepartmentRepositoryImpl implements DepartmentRepository {
     private BooleanExpression useStateContains(String useState) {
         return StringUtils.hasText(useState) ? departmentEntity.useState.contains(useState) : null;
     }
+
+    @Override
+    public List<Department> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<DepartmentEntity> entities = departmentJpaRepository.findAllById(ids);
+        List<Department> result = new ArrayList<>();
+        for (DepartmentEntity entity : entities) {
+            result.add(departmentMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

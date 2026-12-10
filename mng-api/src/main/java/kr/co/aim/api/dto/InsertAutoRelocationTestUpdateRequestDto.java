@@ -16,7 +16,7 @@ import lombok.Setter;
 public class InsertAutoRelocationTestUpdateRequestDto {
 
     @Schema(description = "고유 ID (TSID)", example = "877810665130787535")
-    private Long id;
+    private String id;
 
     @Schema(description = "출발 창고 이름", example = "WH-01")
     private String wareHouseName1;

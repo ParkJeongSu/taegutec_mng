@@ -171,4 +171,17 @@ public class FactoryRepositoryImpl implements FactoryRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? factoryEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<Factory> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<FactoryEntity> entities = factoryJpaRepository.findAllById(ids);
+        List<Factory> result = new ArrayList<>();
+        for (FactoryEntity entity : entities) {
+            result.add(factoryMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

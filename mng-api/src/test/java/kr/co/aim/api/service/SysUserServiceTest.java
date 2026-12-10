@@ -5,6 +5,7 @@ import kr.co.aim.api.dto.SysUserResponse;
 import kr.co.aim.api.dto.SysUserUpdateRequestDto;
 import kr.co.aim.api.dto.UserGroupMemberResponse;
 import kr.co.aim.domain.repository.condition.SysUserSearchCondition;
+import kr.co.aim.domain.repository.dto.SysUserDeleteRequestDto;
 import kr.co.aim.domain.model.SysUser;
 import kr.co.aim.domain.model.UserGroupMember;
 import kr.co.aim.domain.repository.UserGroupMemberRepository;
@@ -159,7 +160,7 @@ class SysUserServiceTest {
         // given
         Long targetId = sampleUser.getId();
         SysUserUpdateRequestDto updateDto = SysUserUpdateRequestDto.builder()
-                .id(targetId)
+                .id(String.valueOf(targetId))
                 .factoryName("INSERT")
                 .password("NewSecretPass1")
                 .userName("수정된관리자")
@@ -219,12 +220,20 @@ class SysUserServiceTest {
         SysUser u1 = SysUser.builder().id(101L).userId("u1").build();
         SysUser u2 = SysUser.builder().id(102L).userId("u2").build();
 
-        when(userRepository.findById(101L)).thenReturn(Optional.of(u1));
-        when(userRepository.findById(102L)).thenReturn(Optional.of(u2));
+        List<SysUser> targets = new ArrayList<>();
+        targets.add(u1);
+        targets.add(u2);
+        when(userRepository.findAllById(ids)).thenReturn(targets);
         when(sysUserMapper.toHistoryEntity(any(SysUser.class))).thenReturn(mock(SysUserHistoryEntity.class));
 
+        SysUserDeleteRequestDto deleteDto = SysUserDeleteRequestDto.builder()
+                .eventName("UserDeleted")
+                .eventUser("ADMIN")
+                .eventComment("다건 삭제")
+                .build();
+
         // when
-        sysUserService.deleteUsers(ids, "ADMIN", "다건 삭제");
+        sysUserService.deleteUsers(ids, deleteDto);
 
         // then
         verify(historyService, times(2)).saveHistory(any(SysUserHistoryEntity.class));

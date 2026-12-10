@@ -4,6 +4,7 @@ import kr.co.aim.api.dto.PasswordPolicyCreateRequestDto;
 import kr.co.aim.api.dto.PasswordPolicyResponse;
 import kr.co.aim.api.dto.PasswordPolicyUpdateRequestDto;
 import kr.co.aim.domain.repository.condition.PasswordPolicySearchCondition;
+import kr.co.aim.domain.repository.dto.PasswordPolicyDeleteRequestDto;
 import kr.co.aim.domain.model.PasswordPolicy;
 import kr.co.aim.domain.repository.PasswordPolicyRepository;
 import kr.co.aim.infra.persistence.entity.PasswordPolicyHistoryEntity;
@@ -291,13 +292,21 @@ class PasswordPolicyServiceTest {
         PasswordPolicy p2 = PasswordPolicy.builder().id(102L).policyName("정책2").build();
         PasswordPolicyHistoryEntity historyEntity = mock(PasswordPolicyHistoryEntity.class);
 
-        when(passwordPolicyRepository.findById(101L)).thenReturn(Optional.of(p1));
-        when(passwordPolicyRepository.findById(102L)).thenReturn(Optional.of(p2));
+        List<PasswordPolicy> targets = new ArrayList<>();
+        targets.add(p1);
+        targets.add(p2);
+        when(passwordPolicyRepository.findAllById(ids)).thenReturn(targets);
         when(passwordPolicyMapper.toHistoryEntity(any(PasswordPolicy.class))).thenReturn(historyEntity);
         when(historyService.saveHistory(any(PasswordPolicyHistoryEntity.class))).thenReturn(historyEntity);
 
+        PasswordPolicyDeleteRequestDto deleteDto = PasswordPolicyDeleteRequestDto.builder()
+                .eventName("PasswordPolicyDeleted")
+                .eventUser("ADMIN")
+                .eventComment("다건 정책 삭제")
+                .build();
+
         // when
-        passwordPolicyService.deletePasswordPolicies(ids, "ADMIN", "다건 정책 삭제");
+        passwordPolicyService.deletePasswordPolicies(ids, deleteDto);
 
         // then
         verify(historyService, times(2)).saveHistory(any(PasswordPolicyHistoryEntity.class));

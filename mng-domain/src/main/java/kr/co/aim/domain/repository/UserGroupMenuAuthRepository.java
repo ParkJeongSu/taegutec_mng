@@ -25,4 +25,6 @@ public interface UserGroupMenuAuthRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<UserGroupMenuAuth> findUserGroupMenuAuthsWithDetails(UserGroupMenuAuthSearchCondition condition, Pageable pageable);
+
+    List<UserGroupMenuAuth> findAllById(List<Long> ids);
 }

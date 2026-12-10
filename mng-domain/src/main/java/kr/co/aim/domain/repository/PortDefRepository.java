@@ -32,4 +32,6 @@ public interface PortDefRepository {
             List<String> detailPortTypes,
             List<String> portTypes
     );
+
+    List<PortDef> findAllById(List<Long> ids);
 }

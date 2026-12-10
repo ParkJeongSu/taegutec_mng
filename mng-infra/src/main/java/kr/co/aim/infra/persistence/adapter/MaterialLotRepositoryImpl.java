@@ -196,4 +196,17 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
     private BooleanExpression eventUserContains(String eventUser) {
         return StringUtils.hasText(eventUser) ? materialLotEntity.eventUser.contains(eventUser) : null;
     }
+
+    @Override
+    public List<MaterialLot> findAllById(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<MaterialLotEntity> entities = materialLotJpaRepository.findAllById(ids);
+        List<MaterialLot> result = new ArrayList<>();
+        for (MaterialLotEntity entity : entities) {
+            result.add(materialLotMapper.toDomain(entity));
+        }
+        return result;
+    }
 }

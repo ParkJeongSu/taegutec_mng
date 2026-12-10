@@ -25,4 +25,6 @@ public interface DepartmentRepository {
     void deleteAllByIdInBatch(List<Long> ids);
 
     Page<Department> findDepartments(DepartmentSearchCondition condition, Pageable pageable);
+
+    List<Department> findAllById(List<Long> ids);
 }

@@ -1,8 +1,12 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.repository.LotRepository;
+import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
+import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.LotMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -20,6 +24,8 @@ import java.util.Optional;
 public class LotService {
 
     private final LotRepository lotRepository;
+    private final LotMapper lotMapper;
+    private final HistoryService historyService;
 
     @Transactional(value = "mssqlTransactionManager")
     public Lot save(Lot mapping) {
@@ -41,8 +47,27 @@ public class LotService {
     }
 
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteAllByIdInBatch(List<Long> ids) {
+    public void deleteLots(List<Long> ids, LotDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) return;
+
+        List<Lot> targets = lotRepository.findAllById(ids);
+        if (targets.isEmpty()) return;
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "LotDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Lots deleted";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        for (Lot target : targets) {
+            target.delete(tx);
+            LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
+        }
+
         lotRepository.deleteAllByIdInBatch(ids);
     }
 

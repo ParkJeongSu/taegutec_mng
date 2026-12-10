@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.MaterialDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialDefCreateRequestDto;
 import kr.co.aim.api.dto.MaterialDefResponse;
 import kr.co.aim.api.dto.MaterialDefUpdateRequestDto;
@@ -284,44 +285,32 @@ public class MaterialDefService {
      * TSID(ID) 목록 기반 복수 자재 정의(MATERIAL_DEF) 벌크 삭제 (DELETE batch) 및 MATERIAL_DEF_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteMaterialDefs(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteMaterialDefs(List<Long> ids, MaterialDefDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<MaterialDef> targets = materialDefRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch MaterialDefs deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "MaterialDefDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch MaterialDefs deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<MaterialDef> optional = materialDefRepository.findById(id);
-            if (optional.isPresent()) {
-                MaterialDef materialDef = optional.get();
-                materialDef.setEventName("MaterialDefDeleted");
-                materialDef.setEventTime(now);
-                materialDef.setEventUser(user);
-                materialDef.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                MaterialDefHistoryEntity historyEntity = materialDefMapper.toHistoryEntity(materialDef);
-                historyService.saveHistory(historyEntity);
-            }
+        for (MaterialDef target : targets) {
+            target.delete(tx);
+            MaterialDefHistoryEntity historyEntity = materialDefMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         materialDefRepository.deleteAllByIdInBatch(ids);
-        log.info("MaterialDefs batch deleted successfully: [count={}]", ids.size());
+        log.info("MaterialDef batch deleted successfully: [count={}]", ids.size());
     }
 }

@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.domain.repository.dto.AreaDeleteRequestDto;
 import kr.co.aim.api.dto.AreaCreateRequestDto;
 import kr.co.aim.api.dto.AreaResponse;
 import kr.co.aim.api.dto.AreaUpdateRequestDto;
@@ -256,44 +257,32 @@ public class AreaService {
      * TSID(ID) 목록 기반 복수 구역(AREA) 벌크 삭제 (DELETE batch) 및 AREA_HISTORY 삭제 이력 적재
      */
     @Transactional(value = "mssqlTransactionManager")
-    public void deleteAreas(List<Long> ids, String eventUser, String eventComment) {
+    public void deleteAreas(List<Long> ids, AreaDeleteRequestDto dto) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        String user;
-        if (eventUser != null && !eventUser.trim().isEmpty()) {
-            user = eventUser.trim();
-        } else {
-            user = "SYSTEM";
+        List<Area> targets = areaRepository.findAllById(ids);
+        if (targets.isEmpty()) {
+            return;
         }
 
-        String comment;
-        if (eventComment != null && !eventComment.trim().isEmpty()) {
-            comment = eventComment.trim();
-        } else {
-            comment = "Batch Areas deleted";
-        }
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : "AreaDeleted";
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "Batch Areas deleted";
 
-        for (Long id : ids) {
-            if (id == null) {
-                continue;
-            }
-            Optional<Area> optional = areaRepository.findById(id);
-            if (optional.isPresent()) {
-                Area area = optional.get();
-                area.setEventName("AreaDeleted");
-                area.setEventTime(now);
-                area.setEventUser(user);
-                area.setEventComment(comment);
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
-                AreaHistoryEntity historyEntity = areaMapper.toHistoryEntity(area);
-                historyService.saveHistory(historyEntity);
-            }
+        for (Area target : targets) {
+            target.delete(tx);
+            AreaHistoryEntity historyEntity = areaMapper.toHistoryEntity(target);
+            historyService.saveHistory(historyEntity);
         }
 
         areaRepository.deleteAllByIdInBatch(ids);
-        log.info("Areas batch deleted successfully: [count={}]", ids.size());
+        log.info("Area batch deleted successfully: [count={}]", ids.size());
     }
 }
