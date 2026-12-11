@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-@Tag(name = "MNG Lot Carrier Mapping", description = "기준정보 Lot Carrier Mapping 관리 API")
+@Tag(name = "MNG Lot Carrier", description = "기준정보 Lot Carrier 관리 API")
 @RestController
 @RequestMapping("/api/v1/mng/lot")
 @RequiredArgsConstructor
@@ -35,7 +35,7 @@ public class LotController {
 
     private final LotService lotService;
 
-    @Operation(summary = "Lot Carrier Mapping 목록 조회")
+    @Operation(summary = "Lot-Carrier 목록 조회")
     @GetMapping("")
     public ResponseEntity<Page<Lot>> getLots(
             LotSearchCondition condition,
@@ -45,7 +45,7 @@ public class LotController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Lot Carrier Mapping 상세 조회")
+    @Operation(summary = "Lot Carrier 상세 조회")
     @GetMapping("/{id}")
     public ResponseEntity<?> getLot(@PathVariable("id") String id) {
         Long longId;
@@ -58,14 +58,14 @@ public class LotController {
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 
-    @Operation(summary = "Lot Carrier Mapping 등록")
+    @Operation(summary = "Lot Carrier 등록")
     @PostMapping("")
     public ResponseEntity<Page<Lot>> createLot(@RequestBody LotCreateRequestDto dto) {
         Lot created = lotService.createLot(dto);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(created), PageRequest.of(0, 1), 1));
     }
 
-    @Operation(summary = "Lot Carrier Mapping 수정")
+    @Operation(summary = "Lot Carrier 수정")
     @PutMapping("/{id}")
     public ResponseEntity<?> updateLot(
             @PathVariable("id") String id,
@@ -81,7 +81,7 @@ public class LotController {
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(updated), PageRequest.of(0, 1), 1));
     }
 
-    @Operation(summary = "Lot Carrier Mapping 단건 삭제")
+    @Operation(summary = "Lot Carrier 단건 삭제")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteLot(
             @PathVariable("id") String id,
@@ -98,7 +98,7 @@ public class LotController {
         return ResponseEntity.ok("SUCCESS");
     }
 
-    @Operation(summary = "Lot Carrier Mapping 복수 삭제")
+    @Operation(summary = "Lot Carrier 복수 삭제")
     @DeleteMapping("/batch-delete")
     public ResponseEntity<String> deleteLots(@RequestBody LotDeleteRequestDto dto) {
         List<Long> longIds = new ArrayList<>();
