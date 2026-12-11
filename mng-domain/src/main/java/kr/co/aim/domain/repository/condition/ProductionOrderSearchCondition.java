@@ -5,7 +5,10 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 @Getter
 @Setter
@@ -45,4 +48,23 @@ public class ProductionOrderSearchCondition {
     private LocalDateTime eventTime;
     private String eventUser;
     private String eventComment;
+
+    public void setDueDate(String dueDateStr) {
+        if (dueDateStr == null || dueDateStr.trim().isEmpty()) {
+            this.dueDate = null;
+            return;
+        }
+        String trimmed = dueDateStr.trim();
+        try {
+            // 1. "2026-12-14" 형태 (길이 10)
+            if (trimmed.length() == 10) {
+                this.dueDate = LocalDate.parse(trimmed, DateTimeFormatter.ISO_LOCAL_DATE).atStartOfDay();
+            } else {
+                // 2. "2026-12-14T02:10:19" 또는 "2026-12-14 02:10:19" 형태
+                this.dueDate = LocalDateTime.parse(trimmed.replace(" ", "T"), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            }
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid dueDate format: " + dueDateStr, e);
+        }
+    }
 }

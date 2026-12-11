@@ -766,7 +766,15 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
     }
 
     private BooleanExpression dueDateEq(LocalDateTime dueDate) {
-        return dueDate != null ? productionOrderEntity.dueDate.eq(dueDate) : null;
+        if (dueDate == null) {
+            return null;
+        }
+        LocalDate targetDate = dueDate.toLocalDate();
+        LocalDateTime startOfDay = targetDate.atStartOfDay();
+        LocalDateTime startOfNextDay = targetDate.plusDays(1).atStartOfDay();
+
+        return productionOrderEntity.dueDate.goe(startOfDay)
+                .and(productionOrderEntity.dueDate.lt(startOfNextDay));
     }
 
     // == ProductionOrderHistory 동적 쿼리를 위한 BooleanExpression 메소드들 ==
