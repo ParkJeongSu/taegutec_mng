@@ -10,6 +10,7 @@ import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.repository.condition.ProductionOrderHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.ProductionOrderSearchCondition;
@@ -56,16 +57,16 @@ public class ProductionOrderController {
         return ResponseEntity.ok(reuslt);
     }
 
-    @Operation(summary = "Production Order", description = "order Info 조회")
+    @Operation(summary = "Production Order 목록 조회", description = "ProductionOrder와 ProductDef(itemName = productDefName 기준 Left Join) 통합 정보를 조회합니다.")
     @GetMapping("")
-    public ResponseEntity<Page<ProductionOrder>> getProductionOrder(
+    public ResponseEntity<Page<ProductionOrderResponse>> getProductionOrder(
             ProductionOrderSearchCondition condition,
             @PageableDefault(size = 100, sort = "createTime", direction = Sort.Direction.DESC)
             @org.springdoc.core.annotations.ParameterObject
             Pageable pageable
     ) {
-        Page<ProductionOrder> reuslt = productionOrderService.findProductionOrderByCondition(condition,pageable);
-        return ResponseEntity.ok(reuslt);
+        Page<ProductionOrderResponse> result = productionOrderService.findProductionOrderByCondition(condition, pageable);
+        return ResponseEntity.ok(result);
     }
 
     @Operation(summary = "order history", description = "order history 조회")

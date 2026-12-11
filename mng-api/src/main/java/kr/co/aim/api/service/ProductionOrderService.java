@@ -7,6 +7,7 @@ import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
 import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.common.enums.*;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.ProductionOrderCreateCommand;
@@ -188,7 +189,7 @@ public class ProductionOrderService {
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
-    public Page<ProductionOrder> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable) {
+    public Page<ProductionOrderResponse> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable) {
         return productionOrderRepository.findProductionOrderByCondition(condition,pageable);
     }
 

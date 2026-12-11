@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.EquipmentDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.EquipmentDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.EquipmentDefSearchCondition;
@@ -36,7 +37,7 @@ public class EquipmentDefService {
         if (existing.isPresent()) {
             throw new IllegalArgumentException("이미 존재하는 Equipment Name입니다: " + dto.getEquipmentName());
         }
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.CREATED.getValue(), dto.getEventUser(), dto.getEventComment());
         EquipmentDefCreateCommand command = EquipmentDefCreateCommand.builder()
                 .transactionInfo(tx)
                 .equipmentName(dto.getEquipmentName())
@@ -90,7 +91,7 @@ public class EquipmentDefService {
         }
 
         EquipmentDef equipmentDef = optional.get();
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.UPDATED.getValue(), dto.getEventUser(), dto.getEventComment());
         EquipmentDefUpdateCommand command = EquipmentDefUpdateCommand.builder()
                 .transactionInfo(tx)
                 .factoryName(dto.getFactoryName())
@@ -127,11 +128,11 @@ public class EquipmentDefService {
         if (targets.isEmpty()) return;
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : "EquipmentDefDeleted";
+                ? dto.getEventName().trim() : EventName.REMOVED.getValue();
         String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
                 ? dto.getEventUser().trim() : "SYSTEM";
         String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
-                ? dto.getEventComment().trim() : "Batch EquipmentDefs deleted";
+                ? dto.getEventComment().trim() : "";
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 

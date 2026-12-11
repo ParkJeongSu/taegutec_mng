@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.MaterialDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialDefCreateRequestDto;
 import kr.co.aim.api.dto.MaterialDefResponse;
@@ -84,7 +85,7 @@ public class MaterialDefService {
         if (dto.getEventName() != null && !dto.getEventName().trim().isEmpty()) {
             eventName = dto.getEventName().trim();
         } else {
-            eventName = "MaterialDefCreated";
+            eventName = EventName.CREATED.getValue();
         }
 
         String eventUser;
@@ -98,7 +99,7 @@ public class MaterialDefService {
         if (dto.getEventComment() != null) {
             eventComment = dto.getEventComment().trim();
         } else {
-            eventComment = "MaterialDef created";
+            eventComment = "";
         }
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
@@ -177,7 +178,7 @@ public class MaterialDefService {
         if (dto.getEventName() != null && !dto.getEventName().trim().isEmpty()) {
             eventName = dto.getEventName().trim();
         } else {
-            eventName = "MaterialDefModified";
+            eventName = EventName.UPDATED.getValue();
         }
 
         String eventUser;
@@ -191,7 +192,7 @@ public class MaterialDefService {
         if (dto.getEventComment() != null) {
             eventComment = dto.getEventComment().trim();
         } else {
-            eventComment = "MaterialDef modified";
+            eventComment = "";
         }
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
@@ -265,10 +266,10 @@ public class MaterialDefService {
         if (eventComment != null && !eventComment.trim().isEmpty()) {
             comment = eventComment.trim();
         } else {
-            comment = "MaterialDef deleted";
+            comment = "";
         }
 
-        materialDef.setEventName("MaterialDefDeleted");
+        materialDef.setEventName(EventName.REMOVED.getValue());
         materialDef.setEventTime(now);
         materialDef.setEventUser(user);
         materialDef.setEventComment(comment);
@@ -296,11 +297,11 @@ public class MaterialDefService {
         }
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : "MaterialDefDeleted";
+                ? dto.getEventName().trim() : EventName.REMOVED.getValue();
         String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
                 ? dto.getEventUser().trim() : "SYSTEM";
         String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
-                ? dto.getEventComment().trim() : "Batch MaterialDefs deleted";
+                ? dto.getEventComment().trim() : "";
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 

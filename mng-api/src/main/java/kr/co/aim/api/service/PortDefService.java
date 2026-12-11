@@ -1,5 +1,7 @@
 package kr.co.aim.api.service;
 
+import jdk.jfr.Event;
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.PortDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.PortDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.PortDefSearchCondition;
@@ -43,7 +45,7 @@ public class PortDefService {
         if (existing.isPresent()) {
             throw new IllegalArgumentException("해당 설비에 이미 존재하는 Port Name입니다: " + dto.getEquipmentName() + " - " + dto.getPortName());
         }
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.CREATED.getValue(), dto.getEventUser(), dto.getEventComment());
         PortDefCreateCommand command = PortDefCreateCommand.builder()
                 .transactionInfo(tx)
                 .equipmentName(dto.getEquipmentName())
@@ -97,7 +99,7 @@ public class PortDefService {
         }
 
         PortDef portDef = optional.get();
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.UPDATED.getValue(), dto.getEventUser(), dto.getEventComment());
         PortDefUpdateCommand command = PortDefUpdateCommand.builder()
                 .transactionInfo(tx)
                 .factoryName(dto.getFactoryName())
@@ -133,11 +135,11 @@ public class PortDefService {
         if (targets.isEmpty()) return;
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : "PortDefDeleted";
+                ? dto.getEventName().trim() : EventName.REMOVED.getValue();
         String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
                 ? dto.getEventUser().trim() : "SYSTEM";
         String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
-                ? dto.getEventComment().trim() : "Batch PortDefs deleted";
+                ? dto.getEventComment().trim() : "";
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 

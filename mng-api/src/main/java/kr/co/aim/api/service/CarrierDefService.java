@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.CarrierDefDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.CarrierDefSaveRequestDto;
 import kr.co.aim.domain.repository.condition.CarrierDefSearchCondition;
@@ -36,7 +37,7 @@ public class CarrierDefService {
         if (existing.isPresent()) {
             throw new IllegalArgumentException("이미 존재하는 Carrier Def Name입니다: " + dto.getCarrierDefName());
         }
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(),dto.getEventUser(),dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.CREATED.getValue(), dto.getEventUser(),dto.getEventComment());
         CarrierDefCreateCommand command =
                 CarrierDefCreateCommand
                         .builder()
@@ -97,7 +98,7 @@ public class CarrierDefService {
 
         CarrierDef carrierDef = carrierDefOptional.get();
 
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(),dto.getEventUser(),dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.UPDATED.getValue(), dto.getEventUser(),dto.getEventComment());
         CarrierDefUpdateCommand command =
                 CarrierDefUpdateCommand
                         .builder()
@@ -138,11 +139,11 @@ public class CarrierDefService {
         }
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : "CarrierDefDeleted";
+                ? dto.getEventName().trim() : EventName.REMOVED.getValue();
         String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
                 ? dto.getEventUser().trim() : "SYSTEM";
         String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
-                ? dto.getEventComment().trim() : "Batch CarrierDefs deleted";
+                ? dto.getEventComment().trim() : "";
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 

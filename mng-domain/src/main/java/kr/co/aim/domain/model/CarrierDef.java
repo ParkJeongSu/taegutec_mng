@@ -1,5 +1,6 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.enums.DataState;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.handler.HasTransactionInfo;
@@ -54,7 +55,7 @@ public class CarrierDef implements HasTransactionInfo {
                 .checkOutState(command.getCheckOutState())
                 .checkOutTime(command.getCheckOutTime())
                 .checkOutUser(command.getCheckOutUser())
-                .dataState(command.getDataState())
+                .dataState(DataState.CREATED.getValue())
                 .eventName(command.getTransactionInfo().eventName())
                 .eventTime(command.getTransactionInfo().eventTime())
                 .eventUser(command.getTransactionInfo().eventUser())
@@ -76,7 +77,7 @@ public class CarrierDef implements HasTransactionInfo {
         this.setCheckOutState(command.getCheckOutState());
         this.setCheckOutTime(command.getCheckOutTime());
         this.setCheckOutUser(command.getCheckOutUser());
-        this.setDataState(command.getDataState());
+        this.setDataState(DataState.UPDATED.getValue());
         this.setEventName(command.getTransactionInfo().eventName());
         this.setEventTime(command.getTransactionInfo().eventTime());
         this.setEventUser(command.getTransactionInfo().eventUser());
@@ -92,7 +93,7 @@ public class CarrierDef implements HasTransactionInfo {
             this.setEventUser(tx.eventUser());
             this.setEventComment(tx.eventComment());
         }
-        this.setDataState("DELETED");
+        this.setDataState(DataState.REMOVED.getValue());
         return this;
     }
 }

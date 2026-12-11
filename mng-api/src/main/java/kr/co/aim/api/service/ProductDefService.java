@@ -68,7 +68,7 @@ public class ProductDefService {
         if (existing.isPresent()) {
             throw new IllegalArgumentException("이미 존재하는 Product Def Name입니다: " + dto.getProductDefName());
         }
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.CREATED.getValue(), dto.getEventUser(), dto.getEventComment());
         ProductDefCreateCommand command = ProductDefCreateCommand.builder()
                 .transactionInfo(tx)
                 .productDefName(dto.getProductDefName())
@@ -77,6 +77,7 @@ public class ProductDefService {
                 .description2(dto.getDescription2())
                 .ratio(dto.getRatio())
                 .defaultReceiveQuantity(dto.getDefaultReceiveQuantity())
+                .toleranceVal(dto.getToleranceVal())
                 .build();
         ProductDef productDef = ProductDef.create(command);
         productDef = productDefRepository.save(productDef);
@@ -93,11 +94,11 @@ public class ProductDefService {
         if (targets.isEmpty()) return;
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : "ProductDefDeleted";
+                ? dto.getEventName().trim() : EventName.REMOVED.getValue();
         String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
                 ? dto.getEventUser().trim() : "SYSTEM";
         String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
-                ? dto.getEventComment().trim() : "Batch ProductDefs deleted";
+                ? dto.getEventComment().trim() : "";
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
@@ -122,7 +123,7 @@ public class ProductDefService {
         }
 
         ProductDef productDef = optional.get();
-        TransactionInfo tx = TransactionInfo.now(dto.getEventName(), dto.getEventUser(), dto.getEventComment());
+        TransactionInfo tx = TransactionInfo.now(EventName.UPDATED.getValue(), dto.getEventUser(), dto.getEventComment());
         ProductDefUpdateCommand command = ProductDefUpdateCommand.builder()
                 .transactionInfo(tx)
                 .factoryName(dto.getFactoryName())
@@ -130,6 +131,7 @@ public class ProductDefService {
                 .description2(dto.getDescription2())
                 .ratio(dto.getRatio())
                 .defaultReceiveQuantity(dto.getDefaultReceiveQuantity())
+                .toleranceVal(dto.getToleranceVal())
                 .build();
 
         productDef.update(command);

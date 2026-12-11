@@ -55,11 +55,11 @@ public class ProductDef implements HasTransactionInfo {
         setDescription2(command.getDescription2());
         setRatio(command.getRatio());
         setDefaultReceiveQuantity(command.getDefaultReceiveQuantity());
+        setToleranceVal(command.getToleranceVal());
         setEventName(command.getTransactionInfo().eventName());
         setEventTime(command.getTransactionInfo().eventTime());
         setEventUser(command.getTransactionInfo().eventUser());
         setEventComment(command.getTransactionInfo().eventComment());
-        setToleranceVal(command.getToleranceVal());
         return this;
     }
 

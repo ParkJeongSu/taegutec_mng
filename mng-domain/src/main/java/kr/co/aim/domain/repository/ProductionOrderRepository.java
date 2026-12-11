@@ -2,6 +2,7 @@ package kr.co.aim.domain.repository;
 
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.ProductionOrder;
 import kr.co.aim.domain.model.ProductionOrderHistory;
 import kr.co.aim.domain.model.ProductionOrderSummary;
@@ -61,7 +62,7 @@ public interface ProductionOrderRepository {
 
     Page<ProductionOrderSummary> findProductionOrderSummaryByCondition(ProductionOrderSummarySearchCondition condition, Pageable pageable);
 
-    Page<ProductionOrder> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable);
+    Page<ProductionOrderResponse> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable);
 
     Page<ProductionOrderHistory> findProductionOrderHistoryByCondition(ProductionOrderHistorySearchCondition condition, Pageable pageable);
 

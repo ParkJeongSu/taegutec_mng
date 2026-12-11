@@ -1,5 +1,6 @@
 package kr.co.aim.infra.persistence.adapter;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
@@ -13,6 +14,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.common.Utils.QueryDslUtils;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.ProductionOrder;
 import kr.co.aim.domain.model.ProductionOrderHistory;
 import kr.co.aim.domain.model.ProductionOrderSummary;
@@ -20,6 +22,7 @@ import kr.co.aim.domain.repository.ProductionOrderRepository;
 import kr.co.aim.domain.repository.condition.ProductionOrderHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.ProductionOrderSearchCondition;
 import kr.co.aim.domain.repository.condition.ProductionOrderSummarySearchCondition;
+import kr.co.aim.infra.persistence.entity.ProductDefEntity;
 import kr.co.aim.infra.persistence.entity.ProductionOrderEntity;
 import kr.co.aim.infra.persistence.entity.ProductionOrderHistoryEntity;
 import kr.co.aim.infra.persistence.mapper.ProductionOrderHistoryMapper;
@@ -42,6 +45,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static kr.co.aim.infra.persistence.entity.QProductDefEntity.productDefEntity;
 import static kr.co.aim.infra.persistence.entity.QProductionOrderEntity.productionOrderEntity;
 import static kr.co.aim.infra.persistence.entity.QProductionOrderHistoryEntity.productionOrderHistoryEntity;
 
@@ -341,9 +345,12 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
     }
 
     @Override
-    public Page<ProductionOrder> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable) {
-        JPAQuery<ProductionOrderEntity> query = queryFactory
-                .selectFrom(productionOrderEntity)
+    public Page<ProductionOrderResponse> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable) {
+        JPAQuery<Tuple> query = queryFactory
+                .select(productionOrderEntity, productDefEntity)
+                .from(productionOrderEntity)
+                .leftJoin(productDefEntity)
+                .on(productionOrderEntity.itemName.eq(productDefEntity.productDefName))
                 .where(
                         orderIdContains(condition.getOrderId()),
                         orderLineNumberContains(condition.getOrderLineNumber()),
@@ -384,16 +391,33 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
             query.limit(pageable.getPageSize());
         }
 
-        List<ProductionOrderEntity> content = query.fetch();
-        List<ProductionOrder> converted = new ArrayList<>();
-        for (ProductionOrderEntity entity : content) {
-            converted.add(productionOrderMapper.toDomain(entity));
+        List<Tuple> content = query.fetch();
+        List<ProductionOrderResponse> converted = new ArrayList<>();
+        for (Tuple tuple : content) {
+            ProductionOrderEntity orderEntity = tuple.get(productionOrderEntity);
+            ProductDefEntity productDef = tuple.get(productDefEntity);
+
+            ProductionOrder order = productionOrderMapper.toDomain(orderEntity);
+            ProductionOrderResponse response = ProductionOrderResponse.fromOrder(order);
+            if (response != null && productDef != null) {
+                response.setProductDefId(productDef.getId() != null ? String.valueOf(productDef.getId()) : null);
+                response.setProductDefName(productDef.getProductDefName());
+                response.setFactoryName(productDef.getFactoryName());
+                response.setProductDescription1(productDef.getDescription1());
+                response.setProductDescription2(productDef.getDescription2());
+                response.setRatio(productDef.getRatio());
+                response.setDefaultReceiveQuantity(productDef.getDefaultReceiveQuantity());
+                response.setToleranceVal(productDef.getToleranceVal());
+            }
+            if (response != null) {
+                converted.add(response);
+            }
         }
 
         long total;
         if (pageable.isPaged()) {
             Long count = queryFactory
-                    .select(productionOrderEntity.count())
+                    .select(productionOrderEntity.id.countDistinct())
                     .from(productionOrderEntity)
                     .where(
                             orderIdContains(condition.getOrderId()),
@@ -431,7 +455,7 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
 
             total = (count != null) ? count : 0L;
         } else {
-            total = content.size();
+            total = converted.size();
         }
 
         return new PageImpl<>(converted, pageable, total);

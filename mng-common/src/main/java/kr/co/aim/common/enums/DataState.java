@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum DataState implements MetaDataEnum {
     CREATED("CREATED"),
+    UPDATED("UPDATED"),
     REMOVED("REMOVED");
     private final String value;
 }

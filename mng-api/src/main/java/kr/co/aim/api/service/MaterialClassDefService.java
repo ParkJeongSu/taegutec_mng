@@ -1,5 +1,6 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.MaterialClassDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefCreateRequestDto;
 import kr.co.aim.api.dto.MaterialClassDefResponse;
@@ -87,7 +88,7 @@ public class MaterialClassDefService {
         if (dto.getEventName() != null && !dto.getEventName().trim().isEmpty()) {
             eventName = dto.getEventName().trim();
         } else {
-            eventName = "MaterialClassDefCreated";
+            eventName = EventName.CREATED.getValue();
         }
 
         String eventUser;
@@ -101,7 +102,7 @@ public class MaterialClassDefService {
         if (dto.getEventComment() != null) {
             eventComment = dto.getEventComment().trim();
         } else {
-            eventComment = "Material class def created";
+            eventComment = "";
         }
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
@@ -171,7 +172,7 @@ public class MaterialClassDefService {
         if (dto.getEventName() != null && !dto.getEventName().trim().isEmpty()) {
             eventName = dto.getEventName().trim();
         } else {
-            eventName = "MaterialClassDefModified";
+            eventName = EventName.UPDATED.getValue();
         }
 
         String eventUser;
@@ -185,7 +186,7 @@ public class MaterialClassDefService {
         if (dto.getEventComment() != null) {
             eventComment = dto.getEventComment().trim();
         } else {
-            eventComment = "Material class def modified";
+            eventComment = "";
         }
 
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
@@ -249,10 +250,10 @@ public class MaterialClassDefService {
         if (eventComment != null && !eventComment.trim().isEmpty()) {
             comment = eventComment.trim();
         } else {
-            comment = "Material class def deleted";
+            comment = "";
         }
 
-        materialClassDef.setEventName("MaterialClassDefDeleted");
+        materialClassDef.setEventName(EventName.REMOVED.getValue());
         materialClassDef.setEventTime(now);
         materialClassDef.setEventUser(user);
         materialClassDef.setEventComment(comment);
