@@ -1,17 +1,22 @@
 package kr.co.aim.infra.persistence.adapter;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import kr.co.aim.domain.model.Carrier;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
+import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.model.LotHistory;
 import kr.co.aim.domain.repository.LotRepository;
+import kr.co.aim.infra.persistence.entity.CarrierEntity;
 import kr.co.aim.infra.persistence.entity.LotEntity;
 import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.CarrierMapper;
 import kr.co.aim.infra.persistence.mapper.LotMapper;
 import kr.co.aim.infra.persistence.springdatajpa.LotJpaRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +33,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import static kr.co.aim.infra.persistence.entity.QCarrierEntity.carrierEntity;
 import static kr.co.aim.infra.persistence.entity.QLotEntity.lotEntity;
 import static kr.co.aim.infra.persistence.entity.QLotHistoryEntity.lotHistoryEntity;
 
@@ -37,6 +43,7 @@ public class LotRepositoryImpl implements LotRepository {
 
     private final LotJpaRepository jpaRepository;
     private final LotMapper mapper;
+    private final CarrierMapper carrierMapper;
     private final JPAQueryFactory queryFactory;
 
     @Override
@@ -136,9 +143,12 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
-    public Page<Lot> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
-        JPAQuery<LotEntity> query = queryFactory
-                .selectFrom(lotEntity)
+    public Page<LotResponse> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
+        JPAQuery<Tuple> query = queryFactory
+                .select(lotEntity, carrierEntity)
+                .from(lotEntity)
+                .leftJoin(carrierEntity)
+                .on(lotEntity.carrierName.eq(carrierEntity.carrierName))
                 .where(
                         lotNameContains(condition.getLotName()),
                         carrierNameContains(condition.getCarrierName()),
@@ -155,8 +165,19 @@ public class LotRepositoryImpl implements LotRepository {
             query.limit(pageable.getPageSize());
         }
 
-        List<LotEntity> content = query.fetch();
-        List<Lot> converted = content.stream().map(mapper::toDomain).collect(Collectors.toList());
+        List<Tuple> content = query.fetch();
+        List<LotResponse> converted = new ArrayList<>();
+        for (Tuple tuple : content) {
+            LotEntity lot = tuple.get(lotEntity);
+            CarrierEntity carrier = tuple.get(carrierEntity);
+
+            Lot lotDomain = mapper.toDomain(lot);
+            Carrier carrierDomain = (carrier != null) ? carrierMapper.toDomain(carrier) : null;
+            LotResponse response = LotResponse.fromLotAndCarrier(lotDomain, carrierDomain);
+            if (response != null) {
+                converted.add(response);
+            }
+        }
 
         long total;
         if (pageable.isPaged()) {
@@ -175,7 +196,7 @@ public class LotRepositoryImpl implements LotRepository {
 
             total = (count != null) ? count : 0L;
         } else {
-            total = content.size();
+            total = converted.size();
         }
 
         return new PageImpl<>(converted, pageable, total);

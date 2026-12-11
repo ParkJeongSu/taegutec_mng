@@ -8,6 +8,7 @@ import kr.co.aim.api.service.LotService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
+import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -35,13 +36,13 @@ public class LotController {
 
     private final LotService lotService;
 
-    @Operation(summary = "Lot-Carrier 목록 조회")
+    @Operation(summary = "Lot-Carrier 목록 조회", description = "Lot의 carrierName 기준으로 Carrier 정보가 LEFT JOIN된 통합 목록을 조회합니다.")
     @GetMapping("")
-    public ResponseEntity<Page<Lot>> getLots(
+    public ResponseEntity<Page<LotResponse>> getLots(
             LotSearchCondition condition,
             @ParameterObject Pageable pageable
     ) {
-        Page<Lot> result = lotService.findLotWithConditions(condition, pageable);
+        Page<LotResponse> result = lotService.findLotWithConditions(condition, pageable);
         return ResponseEntity.ok(result);
     }
 

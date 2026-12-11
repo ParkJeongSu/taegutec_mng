@@ -6,6 +6,7 @@ import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.LotCreateCommand;
 import kr.co.aim.domain.command.LotUpdateCommand;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
+import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.repository.LotRepository;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
@@ -46,7 +47,7 @@ public class LotService {
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
-    public Page<Lot> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
+    public Page<LotResponse> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
         return lotRepository.findLotWithConditions(condition, pageable);
     }
 
