@@ -117,6 +117,7 @@ public class ZoneMappingService {
                 .zoneName(zoneName)
                 .itemName(itemName)
                 .orderLineNumber(orderLineNumber)
+                .priority(dto.getPriority())
                 .build();
 
         ZoneMapping zoneMapping = ZoneMapping.create(command);
@@ -192,6 +193,7 @@ public class ZoneMappingService {
                 .zoneName(zoneName)
                 .itemName(itemName)
                 .orderLineNumber(orderLineNumber)
+                .priority(dto.getPriority())
                 .build();
 
         zoneMapping.update(command);

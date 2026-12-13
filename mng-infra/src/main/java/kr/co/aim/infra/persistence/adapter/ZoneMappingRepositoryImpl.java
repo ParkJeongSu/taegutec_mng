@@ -86,6 +86,7 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
                         zoneNameContains(condition.getZoneName()),
                         itemNameContains(condition.getItemName()),
                         orderLineNumberContains(condition.getOrderLineNumber()),
+                        priorityEq(condition.getPriority()),
                         eventNameContains(condition.getEventName()),
                         eventUserContains(condition.getEventUser())
                 );
@@ -115,6 +116,7 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
                             zoneNameContains(condition.getZoneName()),
                             itemNameContains(condition.getItemName()),
                             orderLineNumberContains(condition.getOrderLineNumber()),
+                            priorityEq(condition.getPriority()),
                             eventNameContains(condition.getEventName()),
                             eventUserContains(condition.getEventUser())
                     )
@@ -156,6 +158,10 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
 
     private BooleanExpression orderLineNumberContains(String orderLineNumber) {
         return StringUtils.hasText(orderLineNumber) ? zoneMappingEntity.orderLineNumber.contains(orderLineNumber) : null;
+    }
+
+    private BooleanExpression priorityEq(Integer priority) {
+        return priority != null ? zoneMappingEntity.priority.eq(priority) : null;
     }
 
     private BooleanExpression eventNameContains(String eventName) {

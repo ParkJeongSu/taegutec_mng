@@ -9,6 +9,7 @@ public class ZoneMappingSearchCondition {
     private String zoneName;
     private String itemName;
     private String orderLineNumber;
+    private Integer priority;
     private String eventName;
     private String eventUser;
 }

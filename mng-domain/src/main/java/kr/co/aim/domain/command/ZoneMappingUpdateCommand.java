@@ -13,4 +13,5 @@ public class ZoneMappingUpdateCommand {
     private final String zoneName;
     private final String itemName;
     private final String orderLineNumber;
+    private final Integer priority;
 }

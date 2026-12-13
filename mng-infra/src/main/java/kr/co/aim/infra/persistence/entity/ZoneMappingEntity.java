@@ -31,6 +31,9 @@ public class ZoneMappingEntity {
     @Column(name = "ORDER_LINE_NUMBER")
     private String orderLineNumber;
 
+    @Column(name = "PRIORITY")
+    private Integer priority;
+
     @Column(name = "EVENT_NAME")
     private String eventName;
 

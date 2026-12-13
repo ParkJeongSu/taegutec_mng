@@ -27,6 +27,9 @@ public class ZoneMappingUpdateRequestDto {
     @Schema(description = "오더 라인 번호", example = "0010")
     private String orderLineNumber;
 
+    @Schema(description = "우선순위", example = "1")
+    private Integer priority;
+
     @Schema(description = "이벤트 이름", example = "ZoneMappingModified")
     private String eventName;
 

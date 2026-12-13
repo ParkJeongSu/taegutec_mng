@@ -24,6 +24,9 @@ public class ZoneMappingCreateRequestDto {
     @Schema(description = "오더 라인 번호", example = "0010", requiredMode = Schema.RequiredMode.REQUIRED)
     private String orderLineNumber;
 
+    @Schema(description = "우선순위", example = "1")
+    private Integer priority;
+
     @Schema(description = "이벤트 이름", example = "ZoneMappingCreated")
     private String eventName;
 

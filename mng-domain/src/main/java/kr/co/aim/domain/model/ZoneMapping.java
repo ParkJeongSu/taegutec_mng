@@ -19,6 +19,7 @@ public class ZoneMapping implements HasTransactionInfo {
     private String zoneName;
     private String itemName;
     private String orderLineNumber;
+    private Integer priority;
     private String eventName;
     private LocalDateTime eventTime;
     private String eventUser;
@@ -30,6 +31,7 @@ public class ZoneMapping implements HasTransactionInfo {
                 .zoneName(command.getZoneName())
                 .itemName(command.getItemName())
                 .orderLineNumber(command.getOrderLineNumber())
+                .priority(command.getPriority())
                 .build();
 
         if (command.getTransactionInfo() != null) {
@@ -50,6 +52,9 @@ public class ZoneMapping implements HasTransactionInfo {
         }
         if (command.getOrderLineNumber() != null) {
             setOrderLineNumber(command.getOrderLineNumber());
+        }
+        if (command.getPriority() != null) {
+            setPriority(command.getPriority());
         }
         if (command.getTransactionInfo() != null) {
             setEventName(command.getTransactionInfo().eventName());

@@ -33,6 +33,9 @@ public class ZoneMappingResponse {
     @Schema(description = "오더 라인 번호", example = "0010")
     private String orderLineNumber;
 
+    @Schema(description = "우선순위", example = "1")
+    private Integer priority;
+
     @Schema(description = "이벤트 이름", example = "ZoneMappingCreated")
     private String eventName;
 
@@ -54,6 +57,7 @@ public class ZoneMappingResponse {
                 .zoneName(domain.getZoneName())
                 .itemName(domain.getItemName())
                 .orderLineNumber(domain.getOrderLineNumber())
+                .priority(domain.getPriority())
                 .eventName(domain.getEventName())
                 .eventTime(domain.getEventTime())
                 .eventUser(domain.getEventUser())
