@@ -27,6 +27,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -149,14 +150,7 @@ public class LotRepositoryImpl implements LotRepository {
                 .from(lotEntity)
                 .leftJoin(carrierEntity)
                 .on(lotEntity.carrierName.eq(carrierEntity.carrierName))
-                .where(
-                        lotNameContains(condition.getLotName()),
-                        carrierNameContains(condition.getCarrierName()),
-                        orderIdContains(condition.getOrderId()),
-                        orderLineNumberContains(condition.getOrderLineNumber()),
-                        mngKeyEq(condition.getMngKey()),
-                        mantiRequestStateContains(condition.getMantiRequestState())
-                );
+                .where(createSearchPredicates(condition));
 
         query.orderBy(getOrderSpecifiers(pageable.getSort()));
 
@@ -184,14 +178,7 @@ public class LotRepositoryImpl implements LotRepository {
             Long count = queryFactory
                     .select(lotEntity.count())
                     .from(lotEntity)
-                    .where(
-                            lotNameContains(condition.getLotName()),
-                            carrierNameContains(condition.getCarrierName()),
-                            orderIdContains(condition.getOrderId()),
-                            orderLineNumberContains(condition.getOrderLineNumber()),
-                            mngKeyEq(condition.getMngKey()),
-                            mantiRequestStateContains(condition.getMantiRequestState())
-                    )
+                    .where(createSearchPredicates(condition))
                     .fetchOne();
 
             total = (count != null) ? count : 0L;
@@ -229,6 +216,46 @@ public class LotRepositoryImpl implements LotRepository {
 
     // == 동적 쿼리를 위한 BooleanExpression 메소드들 ==
 
+    private BooleanExpression[] createSearchPredicates(LotSearchCondition condition) {
+        if (condition == null) {
+            return new BooleanExpression[0];
+        }
+        return new BooleanExpression[] {
+                idEq(condition.getId()),
+                lotNameContains(condition.getLotName()),
+                carrierNameContains(condition.getCarrierName()),
+                orderIdContains(condition.getOrderId()),
+                orderLineNumberContains(condition.getOrderLineNumber()),
+                productionOrderIdEq(condition.getProductionOrderId()),
+                seqEq(condition.getSeq()),
+                productionStatusContains(condition.getProductionStatus()),
+                processStatusContains(condition.getProcessStatus()),
+                quantityEq(condition.getQuantity()),
+                galQuantityEq(condition.getGalQuantity()),
+                mngKeyEq(condition.getMngKey()),
+                validationTimeEq(condition.getValidationTime()),
+                jobStartTimeEq(condition.getJobStartTime()),
+                jobEndTimeEq(condition.getJobEndTime()),
+                mantiRequestStateContains(condition.getMantiRequestState()),
+                mantiRequestTimeEq(condition.getMantiRequestTime()),
+                mantiReplyTimeEq(condition.getMantiReplyTime()),
+                rrnRequestStateContains(condition.getRrnRequestState()),
+                rrnRequestTimeEq(condition.getRrnRequestTime()),
+                rrnReplyTimeEq(condition.getRrnReplyTime()),
+                nextEquipmentNameContains(condition.getNextEquipmentName()),
+                holdStateContains(condition.getHoldState()),
+                reasonCodeContains(condition.getReasonCode()),
+                eventNameContains(condition.getEventName()),
+                eventTimeEq(condition.getEventTime()),
+                eventUserContains(condition.getEventUser()),
+                eventCommentContains(condition.getEventComment())
+        };
+    }
+
+    private BooleanExpression idEq(Long id) {
+        return id != null ? lotEntity.id.eq(id) : null;
+    }
+
     private BooleanExpression lotNameContains(String lotName) {
         return StringUtils.hasText(lotName) ? lotEntity.lotName.contains(lotName) : null;
     }
@@ -245,12 +272,96 @@ public class LotRepositoryImpl implements LotRepository {
         return StringUtils.hasText(orderLineNumber) ? lotEntity.orderLineNumber.contains(orderLineNumber) : null;
     }
 
+    private BooleanExpression productionOrderIdEq(Long productionOrderId) {
+        return productionOrderId != null ? lotEntity.productionOrderId.eq(productionOrderId) : null;
+    }
+
+    private BooleanExpression seqEq(Integer seq) {
+        return seq != null ? lotEntity.seq.eq(seq) : null;
+    }
+
+    private BooleanExpression productionStatusContains(String productionStatus) {
+        return StringUtils.hasText(productionStatus) ? lotEntity.productionStatus.contains(productionStatus) : null;
+    }
+
+    private BooleanExpression processStatusContains(String processStatus) {
+        return StringUtils.hasText(processStatus) ? lotEntity.processStatus.contains(processStatus) : null;
+    }
+
+    private BooleanExpression quantityEq(BigDecimal quantity) {
+        return quantity != null ? lotEntity.quantity.eq(quantity) : null;
+    }
+
+    private BooleanExpression galQuantityEq(BigDecimal galQuantity) {
+        return galQuantity != null ? lotEntity.galQuantity.eq(galQuantity) : null;
+    }
+
     private BooleanExpression mngKeyEq(Long mngKey) {
         return mngKey != null ? lotEntity.mngKey.eq(mngKey) : null;
     }
 
+    private BooleanExpression validationTimeEq(LocalDateTime validationTime) {
+        return validationTime != null ? lotEntity.validationTime.eq(validationTime) : null;
+    }
+
+    private BooleanExpression jobStartTimeEq(LocalDateTime jobStartTime) {
+        return jobStartTime != null ? lotEntity.jobStartTime.eq(jobStartTime) : null;
+    }
+
+    private BooleanExpression jobEndTimeEq(LocalDateTime jobEndTime) {
+        return jobEndTime != null ? lotEntity.jobEndTime.eq(jobEndTime) : null;
+    }
+
     private BooleanExpression mantiRequestStateContains(String mantiRequestState) {
         return StringUtils.hasText(mantiRequestState) ? lotEntity.mantiRequestState.contains(mantiRequestState) : null;
+    }
+
+    private BooleanExpression mantiRequestTimeEq(LocalDateTime mantiRequestTime) {
+        return mantiRequestTime != null ? lotEntity.mantiRequestTime.eq(mantiRequestTime) : null;
+    }
+
+    private BooleanExpression mantiReplyTimeEq(LocalDateTime mantiReplyTime) {
+        return mantiReplyTime != null ? lotEntity.mantiReplyTime.eq(mantiReplyTime) : null;
+    }
+
+    private BooleanExpression rrnRequestStateContains(String rrnRequestState) {
+        return StringUtils.hasText(rrnRequestState) ? lotEntity.rrnRequestState.contains(rrnRequestState) : null;
+    }
+
+    private BooleanExpression rrnRequestTimeEq(LocalDateTime rrnRequestTime) {
+        return rrnRequestTime != null ? lotEntity.rrnRequestTime.eq(rrnRequestTime) : null;
+    }
+
+    private BooleanExpression rrnReplyTimeEq(LocalDateTime rrnReplyTime) {
+        return rrnReplyTime != null ? lotEntity.rrnReplyTime.eq(rrnReplyTime) : null;
+    }
+
+    private BooleanExpression nextEquipmentNameContains(String nextEquipmentName) {
+        return StringUtils.hasText(nextEquipmentName) ? lotEntity.nextEquipmentName.contains(nextEquipmentName) : null;
+    }
+
+    private BooleanExpression holdStateContains(String holdState) {
+        return StringUtils.hasText(holdState) ? lotEntity.holdState.contains(holdState) : null;
+    }
+
+    private BooleanExpression reasonCodeContains(String reasonCode) {
+        return StringUtils.hasText(reasonCode) ? lotEntity.reasonCode.contains(reasonCode) : null;
+    }
+
+    private BooleanExpression eventNameContains(String eventName) {
+        return StringUtils.hasText(eventName) ? lotEntity.eventName.contains(eventName) : null;
+    }
+
+    private BooleanExpression eventTimeEq(LocalDateTime eventTime) {
+        return eventTime != null ? lotEntity.eventTime.eq(eventTime) : null;
+    }
+
+    private BooleanExpression eventUserContains(String eventUser) {
+        return StringUtils.hasText(eventUser) ? lotEntity.eventUser.contains(eventUser) : null;
+    }
+
+    private BooleanExpression eventCommentContains(String eventComment) {
+        return StringUtils.hasText(eventComment) ? lotEntity.eventComment.contains(eventComment) : null;
     }
 
 
