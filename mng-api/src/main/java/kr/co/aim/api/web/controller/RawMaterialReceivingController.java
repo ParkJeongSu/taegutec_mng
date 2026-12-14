@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.dto.powder.*;
 import kr.co.aim.api.service.RawMaterialReceivingService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -71,10 +72,10 @@ public class RawMaterialReceivingController {
      */
     @Operation(summary = "원자재 팔레트 및 가방 결합 및 창고 반송요청", description = "입고대의 팔레트와 원자재 가방(Bag) 정보를 바인딩  & 반송요청")
     @PostMapping("/bind-pallet-bag-transfer")
-    public ResponseEntity<Page<WarehouseInboundStartResponse>> bindPalletAndBagAndTransportJobRequest(
+    public ResponseEntity<Page<ProductionOrderResponse>> bindPalletAndBagAndTransportJobRequest(
             @RequestBody PalletBagBindingAndTransferRequest request
     ) {
-        Page<WarehouseInboundStartResponse> result = rawMaterialReceivingService.bindPalletAndBagAndTransportJobRequest(request);
+        Page<ProductionOrderResponse> result = rawMaterialReceivingService.bindPalletAndBagAndTransportJobRequest(request);
         return ResponseEntity.ok(result);
     }
 }

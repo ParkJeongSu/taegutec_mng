@@ -15,6 +15,7 @@ import kr.co.aim.domain.command.LotGroupCreateCommand;
 import kr.co.aim.domain.command.TransportJobCreateCommand;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.repository.*;
+import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.infra.config.RabbitConfig;
 import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
 import kr.co.aim.infra.persistence.entity.LotGroupHistoryEntity;
@@ -26,13 +27,16 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -337,7 +341,7 @@ public class RawMaterialReceivingService {
      * 결합이 완료된 팔레트를 창고(자동창고/랙 등)로 입고/이송 처리합니다.
      */
     @Transactional(value = "mssqlTransactionManager")
-    public Page<WarehouseInboundStartResponse> bindPalletAndBagAndTransportJobRequest(PalletBagBindingAndTransferRequest request) {
+    public Page<ProductionOrderResponse> bindPalletAndBagAndTransportJobRequest(PalletBagBindingAndTransferRequest request) {
         // 비즈니스 로직
         // 1. LotName 존재 Validation
         // 2. Carrier 존재 Validation
@@ -463,24 +467,8 @@ public class RawMaterialReceivingService {
                 RabbitConfig.ROUTING_WCS,
                 request );
 
-        List<WarehouseInboundStartResponse> warehouseInboundStartResponseList = new ArrayList<>();
-        WarehouseInboundStartResponse response =
-                WarehouseInboundStartResponse
-                        .builder()
-                        .carrierName(carrierName)
-                        .sourceEquipmentName(sourceEquipmentName)
-                        .sourceZoneName(sourceZoneName)
-                        .sourcePositionType(sourcePositionType)
-                        .sourcePositionName(sourcePositionName)
-                        .destinationEquipmentName(destinationEquipmentName)
-                        .destinationZoneName(destinationZoneName)
-                        .destinationPositionType(destinationPositionType)
-                        .destinationPositionName(destinationPositionName)
-                        .orderId(orderId)
-                        .lotName(lotName)
-                        .itemName(itemName)
-                        .build();
-        warehouseInboundStartResponseList.add(response);
-        return new PageImpl<>(warehouseInboundStartResponseList, Pageable.unpaged(), warehouseInboundStartResponseList.size());
+        // 재조회 ProductionOrder
+        ProductionOrderResponse result = ProductionOrderResponse.fromOrder(productionOrder);
+        return new PageImpl<>(Collections.singletonList(result), Pageable.unpaged(), 1);
     }
 }
