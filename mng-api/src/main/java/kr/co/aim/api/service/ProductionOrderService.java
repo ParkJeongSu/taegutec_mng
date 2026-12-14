@@ -6,6 +6,7 @@ import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
 import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
 import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
+import kr.co.aim.domain.repository.dto.powder.DueDateOrderSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.common.enums.*;
@@ -266,6 +267,11 @@ public class ProductionOrderService {
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<DailyProductionSummaryResponse> getDailyProductionSummary(LocalDate targetDate) {
         return productionOrderRepository.getDailyProductionSummary(targetDate);
+    }
+
+    @Transactional(value = "mssqlTransactionManager", readOnly = true)
+    public Page<DueDateOrderSummaryResponse> getDueDateOrderSummary(LocalDate dueDate, String productionOrderType) {
+        return productionOrderRepository.getDueDateOrderSummary(dueDate, productionOrderType);
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)

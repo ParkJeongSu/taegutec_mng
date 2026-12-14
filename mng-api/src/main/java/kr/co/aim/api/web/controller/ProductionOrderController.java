@@ -9,6 +9,7 @@ import kr.co.aim.api.service.ProductionOrderService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
+import kr.co.aim.domain.repository.dto.powder.DueDateOrderSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.*;
@@ -100,6 +101,20 @@ public class ProductionOrderController {
     ) {
         LocalDate date = (targetDate != null) ? targetDate : LocalDate.now();
         Page<EquipmentProductionCountResponse> result = productionOrderService.getEquipmentProductionCounts(date, pageable);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "납기일(dueDate) 기준 입고/오더 진행 현황 및 완료율 통계 조회", description = "기준 납기일자(미입력 시 당일) 및 오더 유형별 예정 건수, 지연 건수, 미완료 건수, 완료율(%)을 집계합니다.")
+    @GetMapping("/statistics/due-date-summary")
+    public ResponseEntity<Page<DueDateOrderSummaryResponse>> getDueDateOrderSummary(
+            @Parameter(description = "기준 납기일자 (미입력 시 당일)", example = "2026-12-14")
+            @RequestParam(name = "dueDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueDate,
+            @Parameter(description = "오더 유형 (미입력 시 전체)", example = "MATERIAL_INBOUND")
+            @RequestParam(name = "productionOrderType", required = false) String productionOrderType
+    ) {
+        LocalDate baseDate = (dueDate != null) ? dueDate : LocalDate.now();
+        Page<DueDateOrderSummaryResponse> result = productionOrderService.getDueDateOrderSummary(baseDate, productionOrderType);
         return ResponseEntity.ok(result);
     }
 

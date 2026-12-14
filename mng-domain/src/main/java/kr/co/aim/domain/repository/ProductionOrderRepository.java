@@ -1,6 +1,7 @@
 package kr.co.aim.domain.repository;
 
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
+import kr.co.aim.domain.repository.dto.powder.DueDateOrderSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.ProductionOrder;
@@ -85,6 +86,8 @@ public interface ProductionOrderRepository {
 
     // ✨ 요구사항 2: 금일 설비별 수량 집계 (페이징)
     Page<EquipmentProductionCountResponse> getEquipmentProductionCounts(LocalDate targetDate, Pageable pageable);
+
+    Page<DueDateOrderSummaryResponse> getDueDateOrderSummary(LocalDate dueDate, String productionOrderType);
 
     void deleteById(Long id);
 

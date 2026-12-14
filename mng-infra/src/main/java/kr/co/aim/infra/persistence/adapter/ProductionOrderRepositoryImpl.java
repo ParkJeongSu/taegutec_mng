@@ -12,7 +12,9 @@ import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.common.Utils.QueryDslUtils;
+import kr.co.aim.common.enums.ProductionOrderState;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
+import kr.co.aim.domain.repository.dto.powder.DueDateOrderSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.domain.model.ProductionOrder;
@@ -38,9 +40,11 @@ import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -912,5 +916,88 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
             result.add(productionOrderMapper.toDomain(entity));
         }
         return result;
+    }
+
+    @Override
+    public Page<DueDateOrderSummaryResponse> getDueDateOrderSummary(LocalDate dueDate, String productionOrderType) {
+        LocalDate baseDueDate = (dueDate != null) ? dueDate : LocalDate.now();
+        LocalDateTime startOfBaseDate = baseDueDate.atStartOfDay();
+        LocalDateTime endOfBaseDate = baseDueDate.plusDays(1).atStartOfDay();
+
+        Long scheduledCountRaw = queryFactory
+                .select(productionOrderEntity.count())
+                .from(productionOrderEntity)
+                .where(
+                        dueDateIsNotNull(),
+                        productionOrderTypeEq(productionOrderType),
+                        dueDateLt(endOfBaseDate)
+                )
+                .fetchOne();
+        long scheduledCount = (scheduledCountRaw != null) ? scheduledCountRaw : 0L;
+
+        Long overdueCountRaw = queryFactory
+                .select(productionOrderEntity.count())
+                .from(productionOrderEntity)
+                .where(
+                        dueDateIsNotNull(),
+                        productionOrderTypeEq(productionOrderType),
+                        dueDateLt(startOfBaseDate),
+                        productionOrderStateNotCompleted()
+                )
+                .fetchOne();
+        long overdueCount = (overdueCountRaw != null) ? overdueCountRaw : 0L;
+
+        Long uncompletedCountRaw = queryFactory
+                .select(productionOrderEntity.count())
+                .from(productionOrderEntity)
+                .where(
+                        dueDateIsNotNull(),
+                        productionOrderTypeEq(productionOrderType),
+                        dueDateLt(endOfBaseDate),
+                        productionOrderStateNotCompleted()
+                )
+                .fetchOne();
+        long uncompletedCount = (uncompletedCountRaw != null) ? uncompletedCountRaw : 0L;
+
+        BigDecimal completionRate;
+        if (scheduledCount == 0L) {
+            completionRate = BigDecimal.ZERO;
+        } else {
+            long completedCount = scheduledCount - uncompletedCount;
+            completionRate = BigDecimal.valueOf(completedCount)
+                    .multiply(BigDecimal.valueOf(100))
+                    .divide(BigDecimal.valueOf(scheduledCount), 2, RoundingMode.HALF_UP);
+        }
+
+        String resultType = StringUtils.hasText(productionOrderType) ? productionOrderType.trim() : "ALL";
+        DueDateOrderSummaryResponse result = DueDateOrderSummaryResponse.builder()
+                .baseDueDate(baseDueDate)
+                .productionOrderType(resultType)
+                .scheduledCount(scheduledCount)
+                .overdueCount(overdueCount)
+                .uncompletedCount(uncompletedCount)
+                .completionRate(completionRate)
+                .build();
+
+        return new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1L);
+    }
+
+    private BooleanExpression dueDateIsNotNull() {
+        return productionOrderEntity.dueDate.isNotNull();
+    }
+
+    private BooleanExpression productionOrderTypeEq(String productionOrderType) {
+        return StringUtils.hasText(productionOrderType)
+                ? productionOrderEntity.productionOrderType.eq(productionOrderType.trim())
+                : null;
+    }
+
+    private BooleanExpression dueDateLt(LocalDateTime dateTime) {
+        return dateTime != null ? productionOrderEntity.dueDate.lt(dateTime) : null;
+    }
+
+    private BooleanExpression productionOrderStateNotCompleted() {
+        return productionOrderEntity.productionOrderState.isNull()
+                .or(productionOrderEntity.productionOrderState.ne(ProductionOrderState.COMPLETED.getValue()));
     }
 }
