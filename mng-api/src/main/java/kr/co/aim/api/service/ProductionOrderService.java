@@ -1,6 +1,13 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.api.dto.ProductionOrderContainerAssignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerDeassignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerEndRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerSeqModifyRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerStartRequestDto;
 import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
+import kr.co.aim.api.dto.ProductionOrderHoldRequestDto;
+import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
 import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
@@ -462,6 +469,41 @@ public class ProductionOrderService {
             return null;
         }
         return Long.parseLong(value.trim());
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void holdProductionOrder(Long id, ProductionOrderHoldRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void releaseProductionOrder(Long id, ProductionOrderReleaseRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void assignContainer(Long productionOrderId, ProductionOrderContainerAssignRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void deassignContainer(Long productionOrderId, ProductionOrderContainerDeassignRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void modifyContainerSequence(Long productionOrderId, ProductionOrderContainerSeqModifyRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void startProductionOrderByContainer(Long productionOrderId, ProductionOrderContainerStartRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void endProductionOrderByContainer(Long productionOrderId, ProductionOrderContainerEndRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
     }
 
 

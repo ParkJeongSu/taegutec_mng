@@ -3,7 +3,14 @@ package kr.co.aim.api.web.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import kr.co.aim.api.dto.ProductionOrderContainerAssignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerDeassignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerEndRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerSeqModifyRequestDto;
+import kr.co.aim.api.dto.ProductionOrderContainerStartRequestDto;
 import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
+import kr.co.aim.api.dto.ProductionOrderHoldRequestDto;
+import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.service.ProductionOrderService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
@@ -186,6 +193,118 @@ public class ProductionOrderController {
             }
         }
         productionOrderService.deleteProductionOrders(longIds, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Production Order Hold", description = "Production Order 보류(Hold) 처리")
+    @PostMapping("/hold")
+    public ResponseEntity<String> holdProductionOrder(@RequestBody ProductionOrderHoldRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.holdProductionOrder(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Production Order Release", description = "Production Order 보류 해제(Release) 처리")
+    @PostMapping("/release")
+    public ResponseEntity<String> releaseProductionOrder(@RequestBody ProductionOrderReleaseRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.releaseProductionOrder(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Container Assign", description = "Production Order에 컨테이너(캐리어) 할당")
+    @PostMapping("/container/assign")
+    public ResponseEntity<String> assignContainer(@RequestBody ProductionOrderContainerAssignRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.assignContainer(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Container Deassign", description = "Production Order에서 컨테이너(캐리어) 할당 해제")
+    @PostMapping("/container/deassign")
+    public ResponseEntity<String> deassignContainer(@RequestBody ProductionOrderContainerDeassignRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.deassignContainer(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Container SEQ Modify", description = "Production Order에 할당된 컨테이너 순번(SEQ) 변경")
+    @PostMapping("/container/sequence")
+    public ResponseEntity<String> modifyContainerSequence(@RequestBody ProductionOrderContainerSeqModifyRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.modifyContainerSequence(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Start By Container", description = "컨테이너 기준 Production Order 작업 시작")
+    @PostMapping("/container/start")
+    public ResponseEntity<String> startProductionOrderByContainer(@RequestBody ProductionOrderContainerStartRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.startProductionOrderByContainer(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "End By Container", description = "컨테이너 기준 Production Order 작업 완료")
+    @PostMapping("/container/end")
+    public ResponseEntity<String> endProductionOrderByContainer(@RequestBody ProductionOrderContainerEndRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.endProductionOrderByContainer(longProductionOrderId, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 
