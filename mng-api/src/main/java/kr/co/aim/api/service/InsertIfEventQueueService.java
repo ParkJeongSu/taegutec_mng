@@ -2652,6 +2652,131 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
             }
 
         }
+        else if(
+                StringUtils.equals(DetailPortType.RACK_OUT_WORKSTATION.getValue(), portDef.getDetailPortType())
+                || StringUtils.equals(DetailPortType.RACK_BOTH_WORKSTATION.getValue(), portDef.getDetailPortType())
+        ){
+            // Out Of Rack
+            // 109 repot
+            // transportJobName 은 존재
+            // TransportOrder Type 이 O ( outbound ) 인 경우에만 109 보고
+            // 108 , 90 REPORT
+
+            TransportOrder transportOrder = null;
+            if(StringUtils.isNotBlank(transportJobName)){
+                Optional<TransportJob> optionalTransportJob = transportJobRepository.findByTransportJobName(transportJobName);
+                if(optionalTransportJob.isPresent()){
+                    TransportJob transportJob = optionalTransportJob.get();
+                    Optional<TransportOrder> optionalTransportOrder = transportOrderRepository.findByTransportOrderId(transportJob.getOrderId());
+                    if(optionalTransportOrder.isPresent()){
+                        transportOrder = optionalTransportOrder.get();
+                    }
+                }
+            }
+            if( ObjectUtils.isEmpty(transportOrder) ){
+                List<String> transportStatus = new ArrayList<>();
+                transportStatus.add(TransportOrderStatus.STARTED.getValue());
+                transportStatus.add(TransportOrderStatus.COMPLETED.getValue());
+                List<TransportOrder> transportOrders = transportOrderRepository.findTransportOrderByCondition(
+                        carrierName,
+                        TransportOrderType.OUTBOUND.getValue(),
+                        transportStatus);
+                if(transportOrders.isEmpty()){
+                    throw new RuntimeException("Not Exists TransportOrder");
+                }
+                transportOrder = transportOrders.get(0);
+            }
+            if( StringUtils.equals( TransportOrderType.OUTBOUND.getValue(), transportOrder.getTransportType() ) ){
+                eventType = GALTransportStatus.OUT_OF_RACK.name();
+                transactionCode = GALTransportStatus.OUT_OF_RACK.getValue();
+                idocId = transportOrder.getIdocId().toString();
+                orderId = transportOrder.getTransportOrderId();
+                orderLineNumber = "";
+                orderType = TransportOrderType.OUTBOUND.getValue();
+                actualWorkStationId = portDef.getWorkCenterName();
+                galId = transportOrder.getGalId();
+                actualLocationId = portDef.getPortName();
+                IfEventQueueDto dto = IfEventQueueDto
+                        .builder()
+                        .messageName(messageName)
+                        .eventType(eventType)
+                        .transactionCode(transactionCode)
+                        .carrierName(carrierName)
+                        .idocId(idocId)
+                        .galId(galId)
+                        .orderId(orderId)
+                        .orderLineNumber(orderLineNumber)
+                        .orderType(orderType)
+                        .errorText(errorText)
+                        .actualWeight(vo.getActualWeight())
+                        .actualZoneName(vo.getActualZoneName())
+                        .actualLocationId(actualLocationId)
+                        .actualWorkStationId(actualWorkStationId)
+                        .build();
+                ifEventQueueDtoList.add(dto);
+
+                eventType = GALTransportStatus.ARRIVED_AT_WORK_STATION.name();
+                transactionCode = GALTransportStatus.ARRIVED_AT_WORK_STATION.getValue();
+                idocId = transportOrder.getIdocId().toString();
+                orderId = transportOrder.getTransportOrderId();
+                orderLineNumber = "";
+                orderType = transportOrder.getTransportType();
+                galId = transportOrder.getGalId();
+                actualLocationId = portDef.getLocationId();
+                actualWorkStationId = portDef.getWorkCenterName();
+
+                IfEventQueueDto dto2 = IfEventQueueDto
+                        .builder()
+                        .transportJobName(transportJobName)
+                        .messageName(messageName)
+                        .eventType(eventType)
+                        .transactionCode(transactionCode)
+                        .carrierName(carrierName)
+                        .idocId(idocId)
+                        .galId(galId)
+                        .orderId(orderId)
+                        .orderLineNumber(orderLineNumber)
+                        .orderType(orderType)
+                        .errorText(errorText)
+                        .actualWeight(vo.getActualWeight())
+                        .actualZoneName(vo.getActualZoneName())
+                        .actualLocationId(actualLocationId)
+                        .actualWorkStationId(actualWorkStationId)
+                        .build();
+                ifEventQueueDtoList.add(dto2);
+
+                eventType = GALTransportStatus.ORDER_DONE_OUTBOUND.name();
+                transactionCode = GALTransportStatus.ORDER_DONE_OUTBOUND.getValue();
+                idocId = transportOrder.getIdocId().toString();
+                orderId = transportOrder.getTransportOrderId();
+                orderLineNumber = "";
+                orderType = transportOrder.getTransportType();
+                galId = transportOrder.getGalId();
+                actualLocationId = portDef.getLocationId();
+                actualWorkStationId = portDef.getWorkCenterName();
+
+                IfEventQueueDto dto3 = IfEventQueueDto
+                        .builder()
+                        .transportJobName(transportJobName)
+                        .messageName(messageName)
+                        .eventType(eventType)
+                        .transactionCode(transactionCode)
+                        .carrierName(carrierName)
+                        .idocId(idocId)
+                        .galId(galId)
+                        .orderId(orderId)
+                        .orderLineNumber(orderLineNumber)
+                        .orderType(orderType)
+                        .errorText(errorText)
+                        .actualWeight(vo.getActualWeight())
+                        .actualZoneName(vo.getActualZoneName())
+                        .actualLocationId(actualLocationId)
+                        .actualWorkStationId(actualWorkStationId)
+                        .build();
+                ifEventQueueDtoList.add(dto3);
+            }
+            return ifEventQueueDtoList;
+        }
         else{
             return null;
         }

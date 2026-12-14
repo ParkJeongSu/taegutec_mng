@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum DetailPortType implements MetaDataEnum {
+    RACK_OUT_WORKSTATION("RACK_OUT_WORKSTATION"),
+    RACK_BOTH_WORKSTATION("RACK_BOTH_WORKSTATION"),
     RACK_OUT_STAGE("RACK_OUT_STAGE"),
     WORKSTATION("WORKSTATION"),
     SCAN("SCAN"),
