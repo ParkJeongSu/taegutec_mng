@@ -15,6 +15,7 @@ import kr.co.aim.domain.command.ProductionOrderUpdateCommand;
 import kr.co.aim.domain.command.ProductionOrderUpdateStateCommand;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.repository.ProductionOrderRepository;
+import kr.co.aim.domain.repository.ZoneMappingRepository;
 import kr.co.aim.domain.repository.condition.ProductionOrderHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.ProductionOrderSearchCondition;
 import kr.co.aim.domain.repository.condition.ProductionOrderSummarySearchCondition;
@@ -34,8 +35,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +50,7 @@ public class ProductionOrderService {
     private final ProductionOrderRepository productionOrderRepository;
     private final ProductionOrderMapper productionOrderMapper;
     private final HistoryService historyService;
+    private final ZoneMappingRepository zoneMappingRepository;
 
     public ProductionOrder createBaseBuilder(ProductionOrderContext context) {
         TransactionInfo transactionInfo = TransactionInfo.now(
@@ -190,7 +197,42 @@ public class ProductionOrderService {
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<ProductionOrderResponse> findProductionOrderByCondition(ProductionOrderSearchCondition condition, Pageable pageable) {
-        return productionOrderRepository.findProductionOrderByCondition(condition,pageable);
+        Page<ProductionOrderResponse> page = productionOrderRepository.findProductionOrderByCondition(condition, pageable);
+        List<ProductionOrderResponse> content = page.getContent();
+        if (content.isEmpty()) {
+            return page;
+        }
+
+        Set<String> itemNameSet = new HashSet<>();
+        for (ProductionOrderResponse item : content) {
+            if (item.getItemName() != null && !item.getItemName().trim().isEmpty()) {
+                itemNameSet.add(item.getItemName().trim());
+            }
+        }
+
+        if (!itemNameSet.isEmpty()) {
+            List<String> itemNames = new ArrayList<>(itemNameSet);
+            List<ZoneMapping> mappings = zoneMappingRepository.findByItemNameIn(itemNames);
+            Map<String, String> defaultZoneMap = new HashMap<>();
+            for (ZoneMapping mapping : mappings) {
+                if (mapping.getItemName() != null && mapping.getZoneName() != null) {
+                    if (!defaultZoneMap.containsKey(mapping.getItemName())) {
+                        defaultZoneMap.put(mapping.getItemName(), mapping.getZoneName());
+                    }
+                }
+            }
+
+            for (ProductionOrderResponse item : content) {
+                if (item.getItemName() != null) {
+                    String trimmedItemName = item.getItemName().trim();
+                    if (defaultZoneMap.containsKey(trimmedItemName)) {
+                        item.setDefaultZoneName(defaultZoneMap.get(trimmedItemName));
+                    }
+                }
+            }
+        }
+
+        return page;
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)

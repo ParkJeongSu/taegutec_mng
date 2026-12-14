@@ -156,6 +156,9 @@ public class ProductionOrderResponse {
     @Schema(description = "허용 오차 값 (PRODUCT_DEF.TOLERANCE_VAL)", example = "0.50")
     private BigDecimal toleranceVal;
 
+    @Schema(description = "기본 적재/할당 존 이름 (ZONE_MAPPING 기준 최우선 순위)", example = "ZONE-01")
+    private String defaultZoneName;
+
     public static ProductionOrderResponse fromOrder(ProductionOrder order) {
         if (order == null) {
             return null;

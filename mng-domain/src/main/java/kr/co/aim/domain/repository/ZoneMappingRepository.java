@@ -22,5 +22,7 @@ public interface ZoneMappingRepository {
 
     Page<ZoneMapping> findZoneMappingsWithConditions(ZoneMappingSearchCondition condition, Pageable pageable);
 
+    List<ZoneMapping> findByItemNameIn(List<String> itemNames);
+
     List<ZoneMapping> findAllById(List<Long> ids);
 }

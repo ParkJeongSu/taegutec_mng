@@ -184,4 +184,21 @@ public class ZoneMappingRepositoryImpl implements ZoneMappingRepository {
         }
         return result;
     }
+
+    @Override
+    public List<ZoneMapping> findByItemNameIn(List<String> itemNames) {
+        if (itemNames == null || itemNames.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<ZoneMappingEntity> entities = queryFactory
+                .selectFrom(zoneMappingEntity)
+                .where(zoneMappingEntity.itemName.in(itemNames))
+                .orderBy(zoneMappingEntity.priority.asc().nullsLast(), zoneMappingEntity.id.asc())
+                .fetch();
+        List<ZoneMapping> result = new ArrayList<>();
+        for (ZoneMappingEntity entity : entities) {
+            result.add(zoneMappingMapper.toDomain(entity));
+        }
+        return result;
+    }
 }
