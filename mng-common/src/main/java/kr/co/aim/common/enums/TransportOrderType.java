@@ -10,6 +10,7 @@ public enum TransportOrderType implements MetaDataEnum {
     INBOUND("I"),
     OUTBOUND("O"),
     RELOCATION("R"),
+    NORMAL("N"),
     TRANSPORT("T");
     private final String value;
 }

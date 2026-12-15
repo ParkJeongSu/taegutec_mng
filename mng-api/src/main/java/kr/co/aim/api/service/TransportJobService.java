@@ -2,17 +2,27 @@ package kr.co.aim.api.service;
 
 import kr.co.aim.api.dto.TransportJobRequestDto;
 import kr.co.aim.api.vo.transportJob.CreateTransportJobVo;
+import kr.co.aim.common.Utils.FormatUtils;
+import kr.co.aim.common.Utils.JsonUtils;
+import kr.co.aim.common.enums.*;
+import kr.co.aim.common.format.request.BaseMessage;
+import kr.co.aim.common.record.TransactionInfo;
+import kr.co.aim.domain.model.Carrier;
+import kr.co.aim.domain.model.CarrierDef;
+import kr.co.aim.domain.repository.CarrierDefRepository;
+import kr.co.aim.domain.repository.CarrierRepository;
 import kr.co.aim.domain.repository.condition.TransportJobHistorySearchCondition;
-import kr.co.aim.common.enums.TransportJobState;
 import kr.co.aim.common.format.*;
 import kr.co.aim.domain.command.*;
 import kr.co.aim.domain.model.TransportJob;
 import kr.co.aim.domain.model.TransportJobHistory;
 import kr.co.aim.domain.repository.TransportJobRepository;
+import kr.co.aim.infra.config.RabbitConfig;
 import kr.co.aim.infra.persistence.entity.TransportJobHistoryEntity;
 import kr.co.aim.infra.persistence.mapper.TransportJobMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -32,6 +42,11 @@ public class TransportJobService {
     private final TransportJobRepository transportJobRepository;
     private final HistoryService historyService;
     private final TransportJobMapper transportJobMapper;
+    private final JsonUtils jsonUtils;
+    private final RabbitTemplate rabbitTemplate;
+    private final NamingRuleService namingRuleService;
+    private final CarrierRepository carrierRepository;
+    private final CarrierDefRepository carrierDefRepository;
 
     @Transactional(value = "mssqlTransactionManager",readOnly = true)
     public List<TransportJob> findActiveTransportJobs(String equipmentName,String portName) {
@@ -150,14 +165,86 @@ public class TransportJobService {
 
     @Transactional(value = "mssqlTransactionManager")
     public TransportJob requestTransportJob(TransportJobRequestDto dto){
-        // 반송 wcs로 요청 하는 서비스
 
-//        TransportJob transportJob = TransportJob.create(command);
-//        transportJob = transportJobRepository.save(transportJob);
-//        TransportJobHistoryEntity transportJobHistoryEntity = transportJobMapper.toHistoryEntity(transportJob);
-//        historyService.saveHistory(transportJobHistoryEntity);
-//        return transportJob;
-        return null;
+        String carrierName = dto.getCarrierName();
+        String sourceEquipmentName = dto.getSourceEquipmentName();
+        String sourceZoneName = dto.getSourceZoneName();
+        String sourcePositionTypeName = dto.getSourcePositionTypeName();
+        String sourcePositionName = dto.getSourcePositionName();
+        String destinationEquipmentName = dto.getDestinationEquipmentName();
+        String destinationZoneName = dto.getDestinationZoneName();
+        String destinationPositionTypeName = dto.getDestinationPositionTypeName();
+        String destinationPositionName = dto.getDestinationPositionName();
+        Integer priority = dto.getPriority();
+        String requestSource = dto.getRequestSource();
+        LocalDateTime createTime = dto.getCreateTime();
+        LocalDateTime departedTime = dto.getDepartedTime();
+        LocalDateTime arrivedTime = dto.getArrivedTime();
+        String reasonCode = dto.getReasonCode();
+
+        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.MANUAL_TRANSFER.getValue();
+        String eventUser = (dto != null && dto.getEventUser() != null && !dto.getEventUser().trim().isEmpty())
+                ? dto.getEventUser().trim() : "SYSTEM";
+        String eventComment = (dto != null && dto.getEventComment() != null && !dto.getEventComment().trim().isEmpty())
+                ? dto.getEventComment().trim() : "";
+
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("carrier not found");
+        }
+        Carrier carrier = optionalCarrier.get();
+        Optional<CarrierDef> optionalCarrierDef = carrierDefRepository.findByCarrierDefName(carrier.getCarrierDefName());
+        if(optionalCarrierDef.isEmpty()){
+            throw new RuntimeException("carrier-def not found");
+        }
+        CarrierDef carrierDef = optionalCarrierDef.get();
+
+
+        String transportJobName = namingRuleService.getTransportJobName(SystemName.WMS.getValue(),tx.eventTime());
+        // 1. 포트 매핑 및 Command 생성
+        TransportJobCreateCommand command = TransportJobCreateCommand.builder()
+                .transportJobName(transportJobName)
+                .carrierName(carrierName)
+                .transportType(TransportOrderType.NORMAL.getValue())
+                .transportJobState(TransportJobState.REQUESTED.getValue())
+                .carrierType(carrierDef.getCarrierType())
+                .sourceEquipmentName(sourceEquipmentName)
+                .sourceZoneName(sourceZoneName)
+                .sourcePositionTypeName(sourcePositionTypeName)
+                .sourcePositionName(sourcePositionName)
+                .destinationEquipmentName(destinationEquipmentName)
+                .destinationZoneName(destinationZoneName)
+                .destinationPositionTypeName(destinationPositionTypeName)
+                .destinationPositionName(destinationPositionName)
+                .priority(priority)
+                .requestSource(TransportJobRequestType.UI.getValue())
+                .createTime(tx.eventTime())
+                .transactionInfo(tx)
+                .build();
+
+        // 2. TransportJob 생성 및 저장
+        TransportJob transportJob = this.createTransportJob(command);
+
+        // 5. WCS 전송 메시지 생성
+        BaseMessage<TransportJobRequestBody> request = new BaseMessage<>();
+        request.setMessageName(MessageList.TRANSPORT_JOB_REQUEST.getMessageName());
+        request.setTransactionId(FormatUtils.getTransactionId(tx.eventTime()));
+        request.setMessageFrom(SystemName.MNG.getValue());
+        request.setMessageOwner(SystemName.MNG.getValue());
+        request.setMessageTo(SystemName.WCS.getValue());
+        request.setEventTime(FormatUtils.getTransactionId(tx.eventTime()));
+        request.setResultCode(ResultCode.OK.getValue());
+        request.setResultMessage("");
+
+        TransportJobRequestBody body = this.createTransportJobMessage(transportJob);
+        request.setBody(body);
+        jsonUtils.writePrettyJson(request);
+        // 6. MQ 전송
+        rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE_WCS, RabbitConfig.ROUTING_WCS, request);
+        return transportJob;
     }
 
 

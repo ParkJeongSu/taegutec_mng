@@ -1,6 +1,8 @@
 package kr.co.aim.domain.model;
 import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.enums.CarrierCleanState;
+import kr.co.aim.common.enums.CarrierUseState;
+import kr.co.aim.common.enums.UseState;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.*;
@@ -101,6 +103,11 @@ public class Carrier implements HasTransactionInfo {
         setInboundTime( ObjectUtils.isEmpty(command.getInboundTime()) ? getInboundTime() : command.getInboundTime());
         setOutboundTime( ObjectUtils.isEmpty(command.getOutboundTime()) ? getOutboundTime() : command.getOutboundTime());
         setContainerType( ObjectUtils.isEmpty(command.getContainerType()) ? getContainerType() : command.getContainerType());
+    }
+    public void assign(AssignCommand command){
+        this.apply(command.getTransactionInfo());
+        setUseState(CarrierUseState.IN_USE.getValue());
+        setQuantity(command.getQuantity());
     }
 
     public void deAssigned(CarrierDeassignCommand command){

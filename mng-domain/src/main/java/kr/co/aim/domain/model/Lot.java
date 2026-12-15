@@ -1,11 +1,8 @@
 package kr.co.aim.domain.model;
 
+import kr.co.aim.common.enums.*;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.common.Utils.TsidUtils;
-import kr.co.aim.common.enums.MantiRequestState;
-import kr.co.aim.common.enums.ProcessStatus;
-import kr.co.aim.common.enums.ProductionStatus;
-import kr.co.aim.common.enums.RRNRequestState;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.*;
 import lombok.*;
@@ -83,6 +80,15 @@ public class Lot implements HasTransactionInfo {
                 .build();
     }
 
+    public void hold(LotHoldCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.ON_HOLD.getValue());
+    }
+    public void releaseHold(LotHoldReleaseCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.NOT_ON_HOLD.getValue());
+    }
+
     public void allocated(AllocatedCommand command){
         this.apply(command.getTransactionInfo());
         setOrderId(command.getOrderId());
@@ -90,6 +96,17 @@ public class Lot implements HasTransactionInfo {
         setProductionOrderId(command.getProductionOrderId());
         setSeq(command.getSeq());
         setProductionStatus(command.getProductionStatus());
+    }
+
+    public void assign(AssignCommand command){
+        this.apply(command.getTransactionInfo());
+        setCarrierName(command.getCarrierName());
+        setQuantity(command.getQuantity());
+    }
+
+    public void deAssign(DeassignCommand command){
+        this.apply(command.getTransactionInfo());
+        setCarrierName("");
     }
 
     public void loadCompleted(LoadCompletedCommand command){

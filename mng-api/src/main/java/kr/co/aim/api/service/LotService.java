@@ -1,28 +1,38 @@
 package kr.co.aim.api.service;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import kr.co.aim.api.dto.LotAssignCarrierRequestDto;
 import kr.co.aim.api.dto.LotCreateRequestDto;
 import kr.co.aim.api.dto.LotDeassignCarrierRequestDto;
 import kr.co.aim.api.dto.LotHoldRequestDto;
 import kr.co.aim.api.dto.LotReleaseRequestDto;
 import kr.co.aim.api.dto.LotUpdateRequestDto;
+import kr.co.aim.common.enums.CarrierCapaState;
+import kr.co.aim.common.enums.CarrierUseState;
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.common.record.TransactionInfo;
-import kr.co.aim.domain.command.LotCreateCommand;
-import kr.co.aim.domain.command.LotUpdateCommand;
+import kr.co.aim.domain.command.*;
+import kr.co.aim.domain.model.Carrier;
+import kr.co.aim.domain.model.CarrierHistory;
+import kr.co.aim.domain.repository.CarrierRepository;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.repository.LotRepository;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
+import kr.co.aim.infra.persistence.entity.CarrierHistoryEntity;
 import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.CarrierMapper;
 import kr.co.aim.infra.persistence.mapper.LotMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +45,8 @@ public class LotService {
     private final LotRepository lotRepository;
     private final LotMapper lotMapper;
     private final HistoryService historyService;
+    private final CarrierRepository carrierRepository;
+    private final CarrierMapper carrierMapper;
 
     @Transactional(value = "mssqlTransactionManager")
     public Lot save(Lot mapping) {
@@ -214,21 +226,170 @@ public class LotService {
 
     @Transactional(value = "mssqlTransactionManager")
     public void assignCarrier(Long id, LotAssignCarrierRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        // 1. lot 조회
+        // 2. carrierName assign
+        // 3. carrier Use State 변경
+
+        Long lotId;
+        try {
+            lotId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        BigDecimal quantity = dto.getQuantity();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.ASSIGN_CARRIER.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Lot> optionalLot = lotRepository.findById(lotId);
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        Lot lot = optionalLot.get();
+        AssignCommand command
+                = AssignCommand
+                .builder()
+                .transactionInfo(tx)
+                .lotName(lot.getLotName())
+                .carrierName(carrier.getCarrierName())
+                .quantity(dto.getQuantity())
+                .build();
+        lot.assign(command);
+        lot = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
+
+        carrier.assign(command);
+        carrier = carrierRepository.save(carrier);
+        CarrierHistoryEntity carrierHistoryEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(carrierHistoryEntity);
+
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void deassignCarrier(Long id, LotDeassignCarrierRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        // 1. lot 조회
+        // 2. carrierName deassign
+        // 3. carrier Use State 변경
+
+        Long lotId;
+        try {
+            lotId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        BigDecimal quantity = dto.getQuantity();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.DE_ASSIGN_CARRIER.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Lot> optionalLot = lotRepository.findById(lotId);
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        Lot lot = optionalLot.get();
+        DeassignCommand command
+                = DeassignCommand
+                .builder()
+                .transactionInfo(tx)
+                .lotName(lot.getLotName())
+                .build();
+        lot.deAssign(command);
+        lot = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
+
+        CarrierDeassignCommand carrierDeassignCommand = CarrierDeassignCommand.builder()
+                .transactionInfo(tx)
+                .quantity(BigDecimal.ZERO)
+                .carrierName(carrierName)
+                .useState(CarrierUseState.AVAILABLE.getValue())
+                .build();
+
+        carrier.deAssigned(carrierDeassignCommand);
+        carrier = carrierRepository.save(carrier);
+        CarrierHistoryEntity carrierHistoryEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(carrierHistoryEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void holdLot(Long id, LotHoldRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        Long lotId;
+        try {
+            lotId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.LOT_HOLD.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Lot> optionalLot = lotRepository.findById(lotId);
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+
+        Lot lot = optionalLot.get();
+        LotHoldCommand command
+                = LotHoldCommand
+                .builder()
+                .transactionInfo(tx)
+                .build();
+        lot.hold(command);
+        lot = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
+
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void releaseLot(Long id, LotReleaseRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        Long lotId;
+        try {
+            lotId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.LOT_HOLD.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Lot> optionalLot = lotRepository.findById(lotId);
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+
+        Lot lot = optionalLot.get();
+        LotHoldReleaseCommand command
+                = LotHoldReleaseCommand
+                .builder()
+                .transactionInfo(tx)
+                .build();
+        lot.releaseHold(command);
+        lot = lotRepository.save(lot);
+        LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(historyEntity);
     }
 }

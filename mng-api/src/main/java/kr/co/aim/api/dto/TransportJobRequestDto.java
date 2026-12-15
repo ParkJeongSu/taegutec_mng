@@ -20,26 +20,8 @@ import java.time.LocalDateTime;
 @Schema(description = "반송 작업(TRANSPORT_JOB) 요청 DTO - 출발지(Source)에서 목적지(Destination)까지의 캐리어 반송 요청")
 public class TransportJobRequestDto implements HasTransactionInfo {
 
-    @Schema(description = "반송 작업 고유 식별자 (TSID)", example = "877810665130787535")
-    private Long id;
-
-    @Schema(description = "반송 작업명", example = "JOB-20261210-0001")
-    private String transportJobName;
-
     @Schema(description = "반송 대상 캐리어명", example = "CARRIER-001", requiredMode = Schema.RequiredMode.REQUIRED)
     private String carrierName;
-
-    @Schema(description = "반송 유형", example = "TRANSFER")
-    private String transportType;
-
-    @Schema(description = "반송 작업 상태", example = "QUEUED")
-    private String transportJobState;
-
-    @Schema(description = "캐리어 유형", example = "FOUP")
-    private String carrierType;
-
-    @Schema(description = "이동 경로 프로파일", example = "NORMAL")
-    private String travelProfile;
 
     @Schema(description = "출발지 설비명", example = "EQP-SRC-01", requiredMode = Schema.RequiredMode.REQUIRED)
     private String sourceEquipmentName;
@@ -68,12 +50,6 @@ public class TransportJobRequestDto implements HasTransactionInfo {
     @Schema(description = "반송 우선순위 (낮을수록 또는 높을수록 우선 - 시스템 정책 기준)", example = "50", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer priority;
 
-    @Schema(description = "에러 코드", example = "ERR-000")
-    private String errorCode;
-
-    @Schema(description = "에러 상세 메시지", example = "Normal")
-    private String errorText;
-
     @Schema(description = "반송 요청 출처 (MES, WMS, WCS, UI 등)", example = "MES")
     private String requestSource;
 
@@ -100,7 +76,4 @@ public class TransportJobRequestDto implements HasTransactionInfo {
 
     @Schema(description = "이벤트 코멘트", example = "Transfer requested from source to destination")
     private String eventComment;
-
-    @Schema(description = "연관 생산/작업 오더 ID", example = "ORD-20261210-01")
-    private String orderId;
 }
