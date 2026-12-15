@@ -3,6 +3,7 @@ package kr.co.aim.domain.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;
 import kr.co.aim.common.Utils.TsidUtils;
+import kr.co.aim.common.enums.HoldState;
 import kr.co.aim.common.enums.ProcessStatus;
 import kr.co.aim.common.enums.RRNRequestState;
 import kr.co.aim.common.handler.HasTransactionInfo;
@@ -199,6 +200,15 @@ public class ProductionOrder implements HasTransactionInfo {
             this.apply(tx);
         }
         return this;
+    }
+
+    public void hold(HoldCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.ON_HOLD.getValue());
+    }
+    public void releaseHold(HoldReleaseCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.NOT_ON_HOLD.getValue());
     }
 
 }

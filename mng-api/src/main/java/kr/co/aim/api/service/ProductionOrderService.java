@@ -11,6 +11,12 @@ import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
 import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
+import kr.co.aim.common.format.ProcessJobEndedBody;
+import kr.co.aim.common.format.ProcessJobStartedBody;
+import kr.co.aim.common.format.request.BaseMessage;
+import kr.co.aim.domain.command.*;
+import kr.co.aim.domain.repository.CarrierRepository;
+import kr.co.aim.domain.repository.LotRepository;
 import kr.co.aim.domain.repository.dto.ProductionOrderDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.DailyProductionSummaryResponse;
 import kr.co.aim.domain.repository.dto.powder.DueDateOrderSummaryResponse;
@@ -18,9 +24,6 @@ import kr.co.aim.domain.repository.dto.powder.EquipmentProductionCountResponse;
 import kr.co.aim.domain.repository.dto.powder.ProductionOrderResponse;
 import kr.co.aim.common.enums.*;
 import kr.co.aim.common.record.TransactionInfo;
-import kr.co.aim.domain.command.ProductionOrderCreateCommand;
-import kr.co.aim.domain.command.ProductionOrderUpdateCommand;
-import kr.co.aim.domain.command.ProductionOrderUpdateStateCommand;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.repository.ProductionOrderRepository;
 import kr.co.aim.domain.repository.ZoneMappingRepository;
@@ -30,7 +33,10 @@ import kr.co.aim.domain.repository.condition.ProductionOrderSummarySearchConditi
 import kr.co.aim.infra.persistence.db2entity.powder.H2OrderDPEntity;
 import kr.co.aim.infra.persistence.db2entity.powder.H2OrderMPEntity;
 import kr.co.aim.infra.persistence.db2entity.powder.IdocPEntity;
+import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
 import kr.co.aim.infra.persistence.entity.ProductionOrderHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.CarrierMapper;
+import kr.co.aim.infra.persistence.mapper.LotMapper;
 import kr.co.aim.infra.persistence.mapper.ProductionOrderMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,8 +63,13 @@ import java.util.Set;
 public class ProductionOrderService {
     private final ProductionOrderRepository productionOrderRepository;
     private final ProductionOrderMapper productionOrderMapper;
+    private final LotRepository lotRepository;
+    private final LotMapper lotMapper;
+    private final CarrierRepository carrierRepository;
+    private final CarrierMapper carrierMapper;
     private final HistoryService historyService;
     private final ZoneMappingRepository zoneMappingRepository;
+    private final ProcessJobService processJobService;
 
     public ProductionOrder createBaseBuilder(ProductionOrderContext context) {
         TransactionInfo transactionInfo = TransactionInfo.now(
@@ -473,37 +484,323 @@ public class ProductionOrderService {
 
     @Transactional(value = "mssqlTransactionManager")
     public void holdProductionOrder(Long id, ProductionOrderHoldRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        Long productionOrderId;
+        try {
+            productionOrderId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.HOLD.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(productionOrderId);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        HoldCommand command
+                = HoldCommand
+                .builder()
+                .transactionInfo(tx)
+                .build();
+        productionOrder.hold(command);
+        productionOrder = productionOrderRepository.save(productionOrder);
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(productionOrder);
+        historyService.saveHistory(historyEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void releaseProductionOrder(Long id, ProductionOrderReleaseRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        Long productionOrderId;
+        try {
+            productionOrderId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.HOLD_RELEASE.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(productionOrderId);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        HoldReleaseCommand command
+                = HoldReleaseCommand
+                .builder()
+                .transactionInfo(tx)
+                .build();
+        productionOrder.releaseHold(command);
+        productionOrder = productionOrderRepository.save(productionOrder);
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(productionOrder);
+        historyService.saveHistory(historyEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void assignContainer(Long productionOrderId, ProductionOrderContainerAssignRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        // find by Production Order
+        // find Carrier by CarrierName
+        // find Lot by CarrierName
+        // lot allocated Production Order
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        Integer seq = dto.getSeq();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.ASSIGN_ORDER.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+        Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrier.getCarrierName());
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Lot lot = optionalLot.get();
+        AllocatedCommand command =
+                AllocatedCommand
+                        .builder()
+                        .orderId(productionOrder.getGalOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .productionOrderId(productionOrder.getId())
+                        .seq(seq)
+                        .productionStatus(ProductionStatus.ALLOCATED.getValue())
+                        .build();
+        lot.allocated(command);
+        LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(lotHistoryEntity);
+
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void deassignContainer(Long productionOrderId, ProductionOrderContainerDeassignRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        // find by Production Order
+        // find Carrier by CarrierName
+        // find Lot by CarrierName
+        // lot allocated Production Order
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.DE_ASSIGN_ORDER.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+        Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrier.getCarrierName());
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Lot lot = optionalLot.get();
+        AllocatedCommand command =
+                AllocatedCommand
+                        .builder()
+                        .orderId(productionOrder.getGalOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .productionOrderId(productionOrder.getId())
+                        .productionStatus(ProductionStatus.ALLOCATED.getValue())
+                        .build();
+        lot.allocatedCancel(command);
+        LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+        historyService.saveHistory(lotHistoryEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void modifyContainerSequence(Long productionOrderId, ProductionOrderContainerSeqModifyRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+
+        List<ProductionOrderContainerSeqModifyRequestDto.ContainerSeqItem> containers = dto.getContainers();
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.DE_ASSIGN_ORDER.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        for(ProductionOrderContainerSeqModifyRequestDto.ContainerSeqItem containerSeqItem : containers){
+            String carrierName = containerSeqItem.getCarrierName();
+            Integer seq = containerSeqItem.getSeq();
+            Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+            if(optionalCarrier.isEmpty()){
+                throw new RuntimeException("not Found Carrier");
+            }
+            Carrier carrier = optionalCarrier.get();
+            Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrier.getCarrierName());
+            if(optionalLot.isEmpty()){
+                throw new RuntimeException("not Found Lot");
+            }
+            Lot lot = optionalLot.get();
+            AllocatedCommand command =
+                    AllocatedCommand
+                            .builder()
+                            .orderId(productionOrder.getGalOrderId())
+                            .orderLineNumber(productionOrder.getOrderLineNumber())
+                            .productionOrderId(productionOrder.getId())
+                            .seq(seq)
+                            .productionStatus(ProductionStatus.ALLOCATED.getValue())
+                            .build();
+            lot.allocated(command);
+            LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+            historyService.saveHistory(lotHistoryEntity);
+        }
+
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void startProductionOrderByContainer(Long productionOrderId, ProductionOrderContainerStartRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.JOB_STARTED.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+        Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrier.getCarrierName());
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Lot lot = optionalLot.get();
+
+        BaseMessage<ProcessJobStartedBody> message = new BaseMessage<>();
+        message.setMessageName(MessageList.PROCESS_JOB_STARTED.getMessageName());
+        message.setTransactionId(message.getTransactionId());
+        message.setMessageFrom(SystemName.MNG.getValue());
+        message.setMessageOwner(eventUser);
+        message.setMessageTo(SystemName.MNG.getValue());
+        message.setEventTime(message.getEventTime());
+        message.setResultMessage("");
+        message.setResultCode(ResultCode.OK.getValue());
+        ProcessJobStartedBody body =
+                ProcessJobStartedBody
+                        .builder()
+                        .equipmentName(productionOrder.getEquipmentName())
+                        .carrierName(carrier.getCarrierName())
+                        .productionTaskId(productionOrder.getId().toString())
+                        .orderId(productionOrder.getOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .quantity(lot.getQuantity())
+                        .mngKey(lot.getId().toString())
+                        .lotName(lot.getLotName())
+                        .itemName(productionOrder.getItemName())
+                        .build();
+        message.setBody(body);
+        processJobService.processJobStarted(message);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void endProductionOrderByContainer(Long productionOrderId, ProductionOrderContainerEndRequestDto dto) {
-        // TODO: 비즈니스 로직 구현
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        String carrierName = dto.getCarrierName();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.JOB_STARTED.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+        Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("not Found Carrier");
+        }
+        Carrier carrier = optionalCarrier.get();
+        Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrier.getCarrierName());
+        if(optionalLot.isEmpty()){
+            throw new RuntimeException("not Found Lot");
+        }
+        Lot lot = optionalLot.get();
+
+        BaseMessage<ProcessJobEndedBody> message = new BaseMessage<>();
+        message.setMessageName(MessageList.PROCESS_JOB_ENDED.getMessageName());
+        message.setTransactionId(message.getTransactionId());
+        message.setMessageFrom(SystemName.MNG.getValue());
+        message.setMessageOwner(eventUser);
+        message.setMessageTo(SystemName.MNG.getValue());
+        message.setEventTime(message.getEventTime());
+        message.setResultMessage("");
+        message.setResultCode(ResultCode.OK.getValue());
+        ProcessJobEndedBody body =
+                ProcessJobEndedBody
+                        .builder()
+                        .equipmentName(productionOrder.getEquipmentName())
+                        .carrierName(carrier.getCarrierName())
+                        .productionTaskId(productionOrder.getId().toString())
+                        .orderId(productionOrder.getOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .quantity(lot.getQuantity())
+                        .lotName(lot.getLotName())
+                        .itemName(productionOrder.getItemName())
+                        .build();
+        message.setBody(body);
+        processJobService.processJobEnded(message);
     }
 
 

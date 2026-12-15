@@ -1,8 +1,6 @@
 package kr.co.aim.domain.model;
 import kr.co.aim.common.Utils.TsidUtils;
-import kr.co.aim.common.enums.CarrierCleanState;
-import kr.co.aim.common.enums.CarrierUseState;
-import kr.co.aim.common.enums.UseState;
+import kr.co.aim.common.enums.*;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.*;
@@ -150,6 +148,23 @@ public class Carrier implements HasTransactionInfo {
         setPositionName(command.getPositionName());
     }
 
+    public void scrap(ScrapCommand command){
+        this.apply(command.getTransactionInfo());
+        setCarrierState(CarrierState.SCRAPPED.getValue());
+    }
+    public void unScrap(UnScrapCommand command){
+        this.apply(command.getTransactionInfo());
+        setCarrierState(CarrierState.IN_PROCESSING.getValue());
+    }
+    public void hold(HoldCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.ON_HOLD.getValue());
+    }
+    public void holdRelease(HoldReleaseCommand command){
+        this.apply(command.getTransactionInfo());
+        setHoldState(HoldState.NOT_ON_HOLD.getValue());
+    }
+
     public Carrier update(CarrierUpdateCommand command) {
         if (command.getCarrierDefName() != null) setCarrierDefName(command.getCarrierDefName());
         if (command.getCarrierState() != null) setCarrierState(command.getCarrierState());
@@ -186,5 +201,7 @@ public class Carrier implements HasTransactionInfo {
         }
         return this;
     }
+
+
 
 }

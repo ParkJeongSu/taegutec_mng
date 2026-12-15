@@ -98,6 +98,16 @@ public class Lot implements HasTransactionInfo {
         setProductionStatus(command.getProductionStatus());
     }
 
+    public void allocatedCancel(AllocatedCommand command){
+        this.apply(command.getTransactionInfo());
+        setOrderId("");
+        setOrderLineNumber(command.getOrderLineNumber());
+        setProductionOrderId(null);
+        setSeq(null);
+        setProductionStatus(command.getProductionStatus());
+    }
+
+
     public void assign(AssignCommand command){
         this.apply(command.getTransactionInfo());
         setCarrierName(command.getCarrierName());

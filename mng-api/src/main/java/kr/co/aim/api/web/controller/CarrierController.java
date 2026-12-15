@@ -3,6 +3,10 @@ package kr.co.aim.api.web.controller;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import kr.co.aim.api.dto.CarrierCreateRequestDto;
+import kr.co.aim.api.dto.CarrierHoldRequestDto;
+import kr.co.aim.api.dto.CarrierReleaseRequestDto;
+import kr.co.aim.api.dto.CarrierScrapRequestDto;
+import kr.co.aim.api.dto.CarrierUnScrapRequestDto;
 import kr.co.aim.api.dto.CarrierUpdateRequestDto;
 import kr.co.aim.api.service.CarrierService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
@@ -127,6 +131,70 @@ public class CarrierController {
             }
         }
         carrierService.deleteCarriers(longIds, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Carrier Scrap", description = "Carrier 폐기(Scrap) 처리")
+    @PostMapping("/scrap")
+    public ResponseEntity<String> scrapCarrier(@RequestBody CarrierScrapRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        carrierService.scrapCarrier(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Carrier UnScrap", description = "Carrier 폐기 취소(UnScrap) 처리")
+    @PostMapping("/unscrap")
+    public ResponseEntity<String> unScrapCarrier(@RequestBody CarrierUnScrapRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        carrierService.unScrapCarrier(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Carrier Hold", description = "Carrier 보류(Hold) 처리")
+    @PostMapping("/hold")
+    public ResponseEntity<String> holdCarrier(@RequestBody CarrierHoldRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        carrierService.holdCarrier(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Carrier Release", description = "Carrier 보류 해제(Release) 처리")
+    @PostMapping("/release")
+    public ResponseEntity<String> releaseCarrier(@RequestBody CarrierReleaseRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        carrierService.releaseCarrier(longId, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 

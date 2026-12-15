@@ -2,10 +2,14 @@ package kr.co.aim.api.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.dto.CarrierCreateRequestDto;
+import kr.co.aim.api.dto.CarrierHoldRequestDto;
+import kr.co.aim.api.dto.CarrierReleaseRequestDto;
+import kr.co.aim.api.dto.CarrierScrapRequestDto;
+import kr.co.aim.api.dto.CarrierUnScrapRequestDto;
 import kr.co.aim.api.dto.CarrierUpdateRequestDto;
+import kr.co.aim.common.enums.EventName;
 import kr.co.aim.common.record.TransactionInfo;
-import kr.co.aim.domain.command.CarrierCreateCommand;
-import kr.co.aim.domain.command.CarrierUpdateCommand;
+import kr.co.aim.domain.command.*;
 import kr.co.aim.domain.repository.condition.CarrierLotSearchCondition;
 import kr.co.aim.domain.repository.condition.CarrierSearchCondition;
 import kr.co.aim.domain.repository.dto.CarrierDeleteRequestDto;
@@ -257,6 +261,143 @@ public class CarrierService {
         }
 
         carrierRepository.deleteAllByIdInBatch(ids);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void scrapCarrier(Long id, CarrierScrapRequestDto dto) {
+        // Carrier 조회
+        // Carrier Scrap 처리
+
+        Long carrierId;
+        try {
+            carrierId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid Carrier id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.SCRAP.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findById(carrierId);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("Carrier not found. ID: " + carrierId);
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        ScrapCommand command =
+                ScrapCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .build();
+
+        carrier.scrap(command);
+        CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(historyEntity);
+
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void unScrapCarrier(Long id, CarrierUnScrapRequestDto dto) {
+        // Carrier 조회
+        // Carrier UnScrap 처리
+
+        Long carrierId;
+        try {
+            carrierId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid Carrier id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.UN_SCRAP.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findById(carrierId);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("Carrier not found. ID: " + carrierId);
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        UnScrapCommand command =
+                UnScrapCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .build();
+
+        carrier.unScrap(command);
+        CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(historyEntity);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void holdCarrier(Long id, CarrierHoldRequestDto dto) {
+        // Carrier 조회
+        // Carrier hold 처리
+
+        Long carrierId;
+        try {
+            carrierId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid Carrier id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.HOLD.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findById(carrierId);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("Carrier not found. ID: " + carrierId);
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        HoldCommand command =
+                HoldCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .build();
+
+        carrier.hold(command);
+        CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(historyEntity);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void releaseCarrier(Long id, CarrierReleaseRequestDto dto) {
+        // Carrier 조회
+        // Carrier hold 처리
+
+        Long carrierId;
+        try {
+            carrierId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid Carrier id: " + dto.getId().trim());
+        }
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.HOLD_RELEASE.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<Carrier> optionalCarrier = carrierRepository.findById(carrierId);
+        if(optionalCarrier.isEmpty()){
+            throw new RuntimeException("Carrier not found. ID: " + carrierId);
+        }
+        Carrier carrier = optionalCarrier.get();
+
+        HoldReleaseCommand command =
+                HoldReleaseCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .build();
+
+        carrier.holdRelease(command);
+        CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
+        historyService.saveHistory(historyEntity);
     }
 
 }
