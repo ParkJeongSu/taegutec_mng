@@ -42,8 +42,9 @@ public class CarrierLotSearchResultDto {
     private LocalDateTime outboundTime;
     private String containerType;
 
-    // === LOT_CARRIER_MAPPING Fields ===
+    // === LOT Fields ===
     private Long mappingId;
+    private String lotName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;

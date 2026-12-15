@@ -257,6 +257,7 @@ public class CarrierRepositoryImpl implements CarrierRepository {
 
                         // LOT_CARRIER_MAPPING
                         lotEntity.id.as("mappingId"),
+                        lotEntity.lotName,
                         lotEntity.orderId,
                         lotEntity.orderLineNumber,
                         lotEntity.productionOrderId,
