@@ -1,6 +1,10 @@
 package kr.co.aim.api.service;
 
+import kr.co.aim.api.dto.LotAssignCarrierRequestDto;
 import kr.co.aim.api.dto.LotCreateRequestDto;
+import kr.co.aim.api.dto.LotDeassignCarrierRequestDto;
+import kr.co.aim.api.dto.LotHoldRequestDto;
+import kr.co.aim.api.dto.LotReleaseRequestDto;
 import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.LotCreateCommand;
@@ -206,5 +210,25 @@ public class LotService {
             return null;
         }
         return Long.parseLong(value.trim());
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void assignCarrier(Long id, LotAssignCarrierRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void deassignCarrier(Long id, LotDeassignCarrierRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void holdLot(Long id, LotHoldRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void releaseLot(Long id, LotReleaseRequestDto dto) {
+        // TODO: 비즈니스 로직 구현
     }
 }

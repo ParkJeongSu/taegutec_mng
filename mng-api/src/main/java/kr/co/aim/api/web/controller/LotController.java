@@ -2,7 +2,11 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import kr.co.aim.api.dto.LotAssignCarrierRequestDto;
 import kr.co.aim.api.dto.LotCreateRequestDto;
+import kr.co.aim.api.dto.LotDeassignCarrierRequestDto;
+import kr.co.aim.api.dto.LotHoldRequestDto;
+import kr.co.aim.api.dto.LotReleaseRequestDto;
 import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.api.service.LotService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
@@ -114,6 +118,70 @@ public class LotController {
             }
         }
         lotService.deleteLots(longIds, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Assign Carrier", description = "Lot에 캐리어(Carrier) 할당")
+    @PostMapping("/assign-carrier")
+    public ResponseEntity<String> assignCarrier(@RequestBody LotAssignCarrierRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        lotService.assignCarrier(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Deassign Carrier", description = "Lot에서 캐리어(Carrier) 할당 해제")
+    @PostMapping("/deassign-carrier")
+    public ResponseEntity<String> deassignCarrier(@RequestBody LotDeassignCarrierRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        lotService.deassignCarrier(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Hold", description = "Lot 보류(Hold) 처리")
+    @PostMapping("/hold")
+    public ResponseEntity<String> holdLot(@RequestBody LotHoldRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        lotService.holdLot(longId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Release", description = "Lot 보류 해제(Release) 처리")
+    @PostMapping("/release")
+    public ResponseEntity<String> releaseLot(@RequestBody LotReleaseRequestDto dto) {
+        if (dto == null || dto.getId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longId;
+        try {
+            longId = Long.parseLong(dto.getId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        lotService.releaseLot(longId, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 }
