@@ -161,22 +161,43 @@ public class WcsZoneRepositoryImpl implements WcsZoneRepository {
     }
 
     private OrderSpecifier<?>[] getOrderSpecifiers(Sort sort) {
-        List<OrderSpecifier> orders = new ArrayList<>();
+        List<OrderSpecifier<?>> orders = new ArrayList<>();
 
         if (sort != null && sort.isSorted()) {
             for (Sort.Order order : sort) {
                 Order direction = order.isAscending() ? Order.ASC : Order.DESC;
-                PathBuilder pathBuilder = new PathBuilder<>(qZone.getType(), qZone.getMetadata());
-                orders.add(new OrderSpecifier(direction, pathBuilder.get(order.getProperty())));
+                String property = order.getProperty();
+
+                if ("factoryName".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.factoryName));
+                } else if ("zoneName".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.zoneName));
+                } else if ("zoneType".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.zoneType));
+                } else if ("loadType".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.loadType));
+                } else if ("zoneCapacity".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.zoneCapacity));
+                } else if ("zoneSize".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.zoneSize));
+                } else if ("useCapacityPercent".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.useCapacityPercent));
+                } else if ("maxCapacityPercent".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.maxCapacityPercent));
+                } else if ("lastEventTime".equals(property)) {
+                    orders.add(new OrderSpecifier<>(direction, qZone.lastEventTime));
+                }
+                // "[\"string\"]", "[]" 등 매핑되지 않은 잘못된 값은 무시
             }
         }
 
+        // 유효한 정렬 조건이 없을 경우 기본 정렬로 zoneName 오름차순 적용
+        // (만약 정렬 조건이 없을 때 order by 자체를 빼고 싶다면 아래 if 블록을 삭제하세요)
         if (orders.isEmpty()) {
-            orders.add(new OrderSpecifier(Order.ASC, qZone.factoryName));
-            orders.add(new OrderSpecifier(Order.ASC, qZone.zoneName));
+            orders.add(new OrderSpecifier<>(Order.ASC, qZone.zoneName));
         }
 
-        return orders.toArray(new OrderSpecifier[0]);
+        return orders.toArray(new OrderSpecifier<?>[0]);
     }
 
     private BooleanExpression factoryNameContains(String factoryName) {

@@ -10,9 +10,12 @@ import kr.co.aim.api.service.WcsZoneService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.WcsZoneSearchCondition;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -34,7 +37,7 @@ public class WcsZoneController {
     @GetMapping
     public ResponseEntity<Page<WcsZoneResponse>> findZones(
             WcsZoneSearchCondition condition,
-            Pageable pageable) {
+            @ParameterObject @PageableDefault(size = 20, sort = "zoneName", direction = Sort.Direction.ASC) Pageable pageable) {
         Page<WcsZoneResponse> response = wcsZoneService.findZones(condition, pageable);
         return ResponseEntity.ok(response);
     }
