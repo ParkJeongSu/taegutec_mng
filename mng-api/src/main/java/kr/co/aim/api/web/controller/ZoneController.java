@@ -24,8 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Tag(name = "MNG Zone", description = "존(ZONE) 관리 API")
-@RestController
-@RequestMapping("/api/v1/mng/zone")
+//@RestController
+//@RequestMapping("/api/v1/mng/zone")
 @RequiredArgsConstructor
 @Slf4j
 @Profile({"web", "simulator"})
