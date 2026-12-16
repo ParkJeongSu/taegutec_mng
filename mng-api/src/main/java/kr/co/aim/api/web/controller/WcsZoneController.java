@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile("web")
 @ResponseAnnotation
-@RequestMapping("/api/v1/wcs/zone")
+@RequestMapping("/api/v1/mng/zone")
 @RequiredArgsConstructor
 public class WcsZoneController {
 
