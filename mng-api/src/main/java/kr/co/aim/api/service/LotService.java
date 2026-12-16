@@ -15,9 +15,11 @@ import kr.co.aim.domain.command.*;
 import kr.co.aim.domain.model.Carrier;
 import kr.co.aim.domain.model.CarrierHistory;
 import kr.co.aim.domain.repository.CarrierRepository;
+import kr.co.aim.domain.repository.condition.LotHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
+import kr.co.aim.domain.model.LotHistory;
 import kr.co.aim.domain.repository.LotRepository;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
 import kr.co.aim.infra.persistence.entity.CarrierHistoryEntity;
@@ -65,6 +67,11 @@ public class LotService {
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<LotResponse> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
         return lotRepository.findLotWithConditions(condition, pageable);
+    }
+
+    @Transactional(value = "mssqlTransactionManager", readOnly = true)
+    public Page<LotHistory> findLotHistoryWithConditions(LotHistorySearchCondition condition, Pageable pageable) {
+        return lotRepository.findLotHistoryWithConditions(condition, pageable);
     }
 
     @Transactional(value = "mssqlTransactionManager")

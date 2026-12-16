@@ -8,6 +8,7 @@ import com.querydsl.core.types.dsl.PathBuilder;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.domain.model.Carrier;
+import kr.co.aim.domain.repository.condition.LotHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
@@ -379,5 +380,216 @@ public class LotRepositoryImpl implements LotRepository {
             result.add(mapper.toDomain(entity));
         }
         return result;
+    }
+
+    @Override
+    public Page<LotHistory> findLotHistoryWithConditions(LotHistorySearchCondition condition, Pageable pageable) {
+        JPAQuery<LotHistoryEntity> query = queryFactory
+                .selectFrom(lotHistoryEntity)
+                .where(createHistorySearchPredicates(condition));
+
+        query.orderBy(getHistoryOrderSpecifiers(pageable.getSort()));
+
+        if (pageable.isPaged()) {
+            query.offset(pageable.getOffset());
+            query.limit(pageable.getPageSize());
+        }
+
+        List<LotHistoryEntity> content = query.fetch();
+        List<LotHistory> converted = new ArrayList<>();
+        for (LotHistoryEntity entity : content) {
+            converted.add(mapper.toDomain(entity));
+        }
+
+        long total;
+        if (pageable.isPaged()) {
+            Long count = queryFactory
+                    .select(lotHistoryEntity.count())
+                    .from(lotHistoryEntity)
+                    .where(createHistorySearchPredicates(condition))
+                    .fetchOne();
+            total = (count != null) ? count : 0L;
+        } else {
+            total = converted.size();
+        }
+
+        return new PageImpl<>(converted, pageable, total);
+    }
+
+    private OrderSpecifier<?>[] getHistoryOrderSpecifiers(Sort sort) {
+        List<OrderSpecifier> orders = new ArrayList<>();
+        if (sort != null && sort.isSorted()) {
+            for (Sort.Order order : sort) {
+                Order direction = order.isAscending() ? Order.ASC : Order.DESC;
+                PathBuilder pathBuilder = new PathBuilder<>(lotHistoryEntity.getType(), lotHistoryEntity.getMetadata());
+                orders.add(new OrderSpecifier(direction, pathBuilder.get(order.getProperty())));
+            }
+        }
+        if (orders.isEmpty()) {
+            orders.add(new OrderSpecifier(Order.DESC, lotHistoryEntity.id));
+        }
+        return orders.toArray(new OrderSpecifier[0]);
+    }
+
+    private BooleanExpression[] createHistorySearchPredicates(LotHistorySearchCondition condition) {
+        if (condition == null) {
+            return new BooleanExpression[0];
+        }
+        return new BooleanExpression[] {
+                historyIdEq(condition.getId()),
+                historyLotNameContains(condition.getLotName()),
+                historyCarrierNameContains(condition.getCarrierName()),
+                historyOrderIdContains(condition.getOrderId()),
+                historyOrderLineNumberContains(condition.getOrderLineNumber()),
+                historyProductionOrderIdEq(condition.getProductionOrderId()),
+                historySeqEq(condition.getSeq()),
+                historyProductionStatusContains(condition.getProductionStatus()),
+                historyProcessStatusContains(condition.getProcessStatus()),
+                historyQuantityEq(condition.getQuantity()),
+                historyGalQuantityEq(condition.getGalQuantity()),
+                historyMngKeyEq(condition.getMngKey()),
+                historyValidationTimeEq(condition.getValidationTime()),
+                historyJobStartTimeEq(condition.getJobStartTime()),
+                historyJobEndTimeEq(condition.getJobEndTime()),
+                historyMantiRequestStateContains(condition.getMantiRequestState()),
+                historyMantiRequestTimeEq(condition.getMantiRequestTime()),
+                historyMantiReplyTimeEq(condition.getMantiReplyTime()),
+                historyRrnRequestStateContains(condition.getRrnRequestState()),
+                historyRrnRequestTimeEq(condition.getRrnRequestTime()),
+                historyRrnReplyTimeEq(condition.getRrnReplyTime()),
+                historyNextEquipmentNameContains(condition.getNextEquipmentName()),
+                historyHoldStateContains(condition.getHoldState()),
+                historyReasonCodeContains(condition.getReasonCode()),
+                historyEventNameContains(condition.getEventName()),
+                historyEventTimeEq(condition.getEventTime()),
+                historyEventTimeBetween(condition.getFromEventTime(), condition.getToEventTime()),
+                historyEventUserContains(condition.getEventUser()),
+                historyEventCommentContains(condition.getEventComment())
+        };
+    }
+
+    private BooleanExpression historyIdEq(Long id) {
+        return id != null ? lotHistoryEntity.id.eq(id) : null;
+    }
+
+    private BooleanExpression historyLotNameContains(String lotName) {
+        return StringUtils.hasText(lotName) ? lotHistoryEntity.lotName.contains(lotName) : null;
+    }
+
+    private BooleanExpression historyCarrierNameContains(String carrierName) {
+        return StringUtils.hasText(carrierName) ? lotHistoryEntity.carrierName.contains(carrierName) : null;
+    }
+
+    private BooleanExpression historyOrderIdContains(String orderId) {
+        return StringUtils.hasText(orderId) ? lotHistoryEntity.orderId.contains(orderId) : null;
+    }
+
+    private BooleanExpression historyOrderLineNumberContains(String orderLineNumber) {
+        return StringUtils.hasText(orderLineNumber) ? lotHistoryEntity.orderLineNumber.contains(orderLineNumber) : null;
+    }
+
+    private BooleanExpression historyProductionOrderIdEq(Long productionOrderId) {
+        return productionOrderId != null ? lotHistoryEntity.productionOrderId.eq(productionOrderId) : null;
+    }
+
+    private BooleanExpression historySeqEq(Integer seq) {
+        return seq != null ? lotHistoryEntity.seq.eq(seq) : null;
+    }
+
+    private BooleanExpression historyProductionStatusContains(String productionStatus) {
+        return StringUtils.hasText(productionStatus) ? lotHistoryEntity.productionStatus.contains(productionStatus) : null;
+    }
+
+    private BooleanExpression historyProcessStatusContains(String processStatus) {
+        return StringUtils.hasText(processStatus) ? lotHistoryEntity.processStatus.contains(processStatus) : null;
+    }
+
+    private BooleanExpression historyQuantityEq(BigDecimal quantity) {
+        return quantity != null ? lotHistoryEntity.quantity.eq(quantity) : null;
+    }
+
+    private BooleanExpression historyGalQuantityEq(BigDecimal galQuantity) {
+        return galQuantity != null ? lotHistoryEntity.galQuantity.eq(galQuantity) : null;
+    }
+
+    private BooleanExpression historyMngKeyEq(Long mngKey) {
+        return mngKey != null ? lotHistoryEntity.mngKey.eq(mngKey) : null;
+    }
+
+    private BooleanExpression historyValidationTimeEq(LocalDateTime validationTime) {
+        return validationTime != null ? lotHistoryEntity.validationTime.eq(validationTime) : null;
+    }
+
+    private BooleanExpression historyJobStartTimeEq(LocalDateTime jobStartTime) {
+        return jobStartTime != null ? lotHistoryEntity.jobStartTime.eq(jobStartTime) : null;
+    }
+
+    private BooleanExpression historyJobEndTimeEq(LocalDateTime jobEndTime) {
+        return jobEndTime != null ? lotHistoryEntity.jobEndTime.eq(jobEndTime) : null;
+    }
+
+    private BooleanExpression historyMantiRequestStateContains(String mantiRequestState) {
+        return StringUtils.hasText(mantiRequestState) ? lotHistoryEntity.mantiRequestState.contains(mantiRequestState) : null;
+    }
+
+    private BooleanExpression historyMantiRequestTimeEq(LocalDateTime mantiRequestTime) {
+        return mantiRequestTime != null ? lotHistoryEntity.mantiRequestTime.eq(mantiRequestTime) : null;
+    }
+
+    private BooleanExpression historyMantiReplyTimeEq(LocalDateTime mantiReplyTime) {
+        return mantiReplyTime != null ? lotHistoryEntity.mantiReplyTime.eq(mantiReplyTime) : null;
+    }
+
+    private BooleanExpression historyRrnRequestStateContains(String rrnRequestState) {
+        return StringUtils.hasText(rrnRequestState) ? lotHistoryEntity.rrnRequestState.contains(rrnRequestState) : null;
+    }
+
+    private BooleanExpression historyRrnRequestTimeEq(LocalDateTime rrnRequestTime) {
+        return rrnRequestTime != null ? lotHistoryEntity.rrnRequestTime.eq(rrnRequestTime) : null;
+    }
+
+    private BooleanExpression historyRrnReplyTimeEq(LocalDateTime rrnReplyTime) {
+        return rrnReplyTime != null ? lotHistoryEntity.rrnReplyTime.eq(rrnReplyTime) : null;
+    }
+
+    private BooleanExpression historyNextEquipmentNameContains(String nextEquipmentName) {
+        return StringUtils.hasText(nextEquipmentName) ? lotHistoryEntity.nextEquipmentName.contains(nextEquipmentName) : null;
+    }
+
+    private BooleanExpression historyHoldStateContains(String holdState) {
+        return StringUtils.hasText(holdState) ? lotHistoryEntity.holdState.contains(holdState) : null;
+    }
+
+    private BooleanExpression historyReasonCodeContains(String reasonCode) {
+        return StringUtils.hasText(reasonCode) ? lotHistoryEntity.reasonCode.contains(reasonCode) : null;
+    }
+
+    private BooleanExpression historyEventNameContains(String eventName) {
+        return StringUtils.hasText(eventName) ? lotHistoryEntity.eventName.contains(eventName) : null;
+    }
+
+    private BooleanExpression historyEventTimeEq(LocalDateTime eventTime) {
+        return eventTime != null ? lotHistoryEntity.eventTime.eq(eventTime) : null;
+    }
+
+    private BooleanExpression historyEventTimeBetween(LocalDateTime fromEventTime, LocalDateTime toEventTime) {
+        if (fromEventTime != null && toEventTime != null) {
+            return lotHistoryEntity.eventTime.between(fromEventTime, toEventTime);
+        }
+        if (fromEventTime != null) {
+            return lotHistoryEntity.eventTime.goe(fromEventTime);
+        }
+        if (toEventTime != null) {
+            return lotHistoryEntity.eventTime.loe(toEventTime);
+        }
+        return null;
+    }
+
+    private BooleanExpression historyEventUserContains(String eventUser) {
+        return StringUtils.hasText(eventUser) ? lotHistoryEntity.eventUser.contains(eventUser) : null;
+    }
+
+    private BooleanExpression historyEventCommentContains(String eventComment) {
+        return StringUtils.hasText(eventComment) ? lotHistoryEntity.eventComment.contains(eventComment) : null;
     }
 }

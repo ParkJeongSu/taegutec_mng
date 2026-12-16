@@ -10,10 +10,12 @@ import kr.co.aim.api.dto.LotReleaseRequestDto;
 import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.api.service.LotService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
+import kr.co.aim.domain.repository.condition.LotHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
+import kr.co.aim.domain.model.LotHistory;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -47,6 +49,16 @@ public class LotController {
             @ParameterObject Pageable pageable
     ) {
         Page<LotResponse> result = lotService.findLotWithConditions(condition, pageable);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Lot 이력 목록 조회", description = "동적 조건 및 페이징 기반 LotHistory 이력 목록을 조회합니다.")
+    @GetMapping("/history")
+    public ResponseEntity<Page<LotHistory>> getLotHistory(
+            LotHistorySearchCondition condition,
+            @ParameterObject Pageable pageable
+    ) {
+        Page<LotHistory> result = lotService.findLotHistoryWithConditions(condition, pageable);
         return ResponseEntity.ok(result);
     }
 

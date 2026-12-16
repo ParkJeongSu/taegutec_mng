@@ -1,5 +1,6 @@
 package kr.co.aim.domain.repository;
 
+import kr.co.aim.domain.repository.condition.LotHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
 import kr.co.aim.domain.model.Lot;
@@ -29,6 +30,7 @@ public interface LotRepository {
             LocalDateTime thresholdTime
     );
     Page<LotResponse> findLotWithConditions(LotSearchCondition condition, Pageable pageable);
+    Page<LotHistory> findLotHistoryWithConditions(LotHistorySearchCondition condition, Pageable pageable);
     List<Lot> findByOrderIdAndOrderLineNumberAndProductionStatusIn(String orderId, String orderLineNumber,List<String> productionStatus);
     List<Lot> findLotForUnpacking(String lotName, String carrierType);
 
