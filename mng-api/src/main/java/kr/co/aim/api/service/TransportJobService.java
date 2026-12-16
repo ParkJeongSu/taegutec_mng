@@ -22,6 +22,7 @@ import kr.co.aim.infra.persistence.entity.TransportJobHistoryEntity;
 import kr.co.aim.infra.persistence.mapper.TransportJobMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -168,19 +169,22 @@ public class TransportJobService {
 
         String carrierName = dto.getCarrierName();
         String sourceEquipmentName = dto.getSourceEquipmentName();
-        String sourceZoneName = dto.getSourceZoneName();
+        String sourceZoneName = "";
         String sourcePositionTypeName = dto.getSourcePositionTypeName();
         String sourcePositionName = dto.getSourcePositionName();
         String destinationEquipmentName = dto.getDestinationEquipmentName();
-        String destinationZoneName = dto.getDestinationZoneName();
+        String destinationZoneName = "";
         String destinationPositionTypeName = dto.getDestinationPositionTypeName();
         String destinationPositionName = dto.getDestinationPositionName();
         Integer priority = dto.getPriority();
-        String requestSource = dto.getRequestSource();
-        LocalDateTime createTime = dto.getCreateTime();
-        LocalDateTime departedTime = dto.getDepartedTime();
-        LocalDateTime arrivedTime = dto.getArrivedTime();
         String reasonCode = dto.getReasonCode();
+
+        if(StringUtils.equals(PositionTypeName.ZONE.getValue(),sourcePositionTypeName)){
+            sourceZoneName = sourcePositionName;
+        }
+        if(StringUtils.equals(PositionTypeName.ZONE.getValue(),destinationPositionTypeName)){
+            destinationZoneName = destinationPositionTypeName;
+        }
 
         String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
                 ? dto.getEventName().trim() : EventName.MANUAL_TRANSFER.getValue();

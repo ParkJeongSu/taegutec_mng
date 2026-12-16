@@ -26,9 +26,6 @@ public class TransportJobRequestDto implements HasTransactionInfo {
     @Schema(description = "출발지 설비명", example = "EQP-SRC-01", requiredMode = Schema.RequiredMode.REQUIRED)
     private String sourceEquipmentName;
 
-    @Schema(description = "출발지 존(Zone) 이름", example = "ZONE-A01", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String sourceZoneName;
-
     @Schema(description = "출발지 위치 유형명 (PORT, SHELF 등)", example = "PORT", requiredMode = Schema.RequiredMode.REQUIRED)
     private String sourcePositionTypeName;
 
@@ -38,9 +35,6 @@ public class TransportJobRequestDto implements HasTransactionInfo {
     @Schema(description = "목적지 설비명", example = "EQP-DST-01", requiredMode = Schema.RequiredMode.REQUIRED)
     private String destinationEquipmentName;
 
-    @Schema(description = "목적지 존(Zone) 이름", example = "ZONE-B01", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String destinationZoneName;
-
     @Schema(description = "목적지 위치 유형명 (PORT, SHELF 등)", example = "SHELF", requiredMode = Schema.RequiredMode.REQUIRED)
     private String destinationPositionTypeName;
 
@@ -49,18 +43,6 @@ public class TransportJobRequestDto implements HasTransactionInfo {
 
     @Schema(description = "반송 우선순위 (낮을수록 또는 높을수록 우선 - 시스템 정책 기준)", example = "50", requiredMode = Schema.RequiredMode.REQUIRED)
     private Integer priority;
-
-    @Schema(description = "반송 요청 출처 (MES, WMS, WCS, UI 등)", example = "MES")
-    private String requestSource;
-
-    @Schema(description = "반송 작업 생성 일시", example = "2026-12-10T16:30:00")
-    private LocalDateTime createTime;
-
-    @Schema(description = "출발지 반출(Departed) 일시", example = "2026-12-10T16:31:00")
-    private LocalDateTime departedTime;
-
-    @Schema(description = "목적지 도착(Arrived) 일시", example = "2026-12-10T16:35:00")
-    private LocalDateTime arrivedTime;
 
     @Schema(description = "사유 코드", example = "NORMAL_TRANSFER")
     private String reasonCode;
