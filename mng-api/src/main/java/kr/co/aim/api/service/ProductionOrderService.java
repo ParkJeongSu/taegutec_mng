@@ -588,6 +588,7 @@ public class ProductionOrderService {
                         .productionStatus(ProductionStatus.ALLOCATED.getValue())
                         .build();
         lot.allocated(command);
+        lot = lotRepository.save(lot);
         LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
         historyService.saveHistory(lotHistoryEntity);
 
@@ -635,6 +636,7 @@ public class ProductionOrderService {
                         .productionStatus(ProductionStatus.ALLOCATED.getValue())
                         .build();
         lot.allocatedCancel(command);
+        lot = lotRepository.save(lot);
         LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
         historyService.saveHistory(lotHistoryEntity);
     }
@@ -683,6 +685,7 @@ public class ProductionOrderService {
                             .productionStatus(ProductionStatus.ALLOCATED.getValue())
                             .build();
             lot.allocated(command);
+            lot = lotRepository.save(lot);
             LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
             historyService.saveHistory(lotHistoryEntity);
         }

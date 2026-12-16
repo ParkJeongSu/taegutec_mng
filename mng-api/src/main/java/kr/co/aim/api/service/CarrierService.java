@@ -293,6 +293,7 @@ public class CarrierService {
                         .build();
 
         carrier.scrap(command);
+        carrier = carrierRepository.save(carrier);
         CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
         historyService.saveHistory(historyEntity);
 
@@ -328,6 +329,7 @@ public class CarrierService {
                         .build();
 
         carrier.unScrap(command);
+        carrier = carrierRepository.save(carrier);
         CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
         historyService.saveHistory(historyEntity);
     }
@@ -362,6 +364,7 @@ public class CarrierService {
                         .build();
 
         carrier.hold(command);
+        carrier = carrierRepository.save(carrier);
         CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
         historyService.saveHistory(historyEntity);
     }
@@ -396,6 +399,7 @@ public class CarrierService {
                         .build();
 
         carrier.holdRelease(command);
+        carrier = carrierRepository.save(carrier);
         CarrierHistoryEntity historyEntity = carrierMapper.toHistoryEntity(carrier);
         historyService.saveHistory(historyEntity);
     }
