@@ -8,6 +8,7 @@ import kr.co.aim.common.enums.*;
 import kr.co.aim.domain.model.InsertAutoRelocationTest;
 import kr.co.aim.domain.model.WcsCarrier;
 import kr.co.aim.domain.model.WcsShelf;
+import kr.co.aim.domain.model.WcsTransferCommand;
 import kr.co.aim.domain.repository.*;
 import kr.co.aim.infra.persistence.db2entity.insert.H2OrderDEntity;
 import kr.co.aim.infra.persistence.db2entity.insert.H2OrderMEntity;
@@ -45,6 +46,7 @@ public class AutoInsertRelocationSimulator {
     private final InsertAutoRelocationTestRepository insertAutoRelocationTestRepository;
     private final WcsCarrierRepository wcsCarrierRepository;
     private final WcsShelfRepository wcsShelfRepository;
+    private final WcsTransferCommandRepository wcsTransferCommandRepository;
 
     private final IdocJpaRepository idocJpaRepository;
     private final H2OrderMJpaRepository h2OrderMJpaRepository;
@@ -77,6 +79,19 @@ public class AutoInsertRelocationSimulator {
                 continue;
             }
             WcsShelf wcsShelf = optionalWcsShelf.get();
+
+            Optional<WcsTransferCommand> optionalWcsTransferCommand = wcsTransferCommandRepository.findById(wcsCarrier.getTransferCommandName());
+
+            if(optionalWcsTransferCommand.isEmpty()){
+                continue;
+            }
+            WcsTransferCommand wcsTransferCommand = optionalWcsTransferCommand.get();
+            if(StringUtils.equals(wcsTransferCommand.getCommandStatus(), "Complete")){
+
+            }
+            else{
+                continue;
+            }
 
             if (StringUtils.equals(insertAutoRelocationTest.getWareHouseName1(), wcsCarrier.getCurrentEquipmentName())) {
                 if (StringUtils.equals(AutoTestState.RELOCATION_REQUESTED1.getValue(), insertAutoRelocationTest.getState())) {

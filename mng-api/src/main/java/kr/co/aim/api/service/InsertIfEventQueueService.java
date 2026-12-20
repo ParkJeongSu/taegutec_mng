@@ -547,9 +547,11 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                             List<String> portTypes = new ArrayList<>();
 
                             detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                            detailPortTypes.add(DetailPortType.BOTH_WORKSTATION.getValue());
                             detailPortTypes.add(DetailPortType.INBOUND.getValue());
 
                             portTypes.add(PortType.INPUT.getValue());
+                            portTypes.add(PortType.BOTH.getValue());
                             String workStationId = "";
                             if(StringUtils.isBlank(transportOrder.getWorkStationId())){
                                 workStationId = portDef.getWorkCenterName();
@@ -595,9 +597,11 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                                 List<String> portTypes = new ArrayList<>();
 
                                 detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                                detailPortTypes.add(DetailPortType.BOTH_WORKSTATION.getValue());
                                 detailPortTypes.add(DetailPortType.INBOUND.getValue());
 
                                 portTypes.add(PortType.INPUT.getValue());
+                                portTypes.add(PortType.BOTH.getValue());
                                 String workStationId = "";
                                 if(StringUtils.isBlank(transportOrder.getWorkStationId())){
                                     workStationId = portDef.getWorkCenterName();
@@ -642,9 +646,11 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                                 List<String> portTypes = new ArrayList<>();
 
                                 detailPortTypes.add(DetailPortType.HORSESHOE_INBOUND.getValue());
+                                detailPortTypes.add(DetailPortType.BOTH_WORKSTATION.getValue());
                                 detailPortTypes.add(DetailPortType.INBOUND.getValue());
 
                                 portTypes.add(PortType.INPUT.getValue());
+                                portTypes.add(PortType.BOTH.getValue());
                                 String workStationId = "";
                                 if(StringUtils.isBlank(transportOrder.getWorkStationId())){
                                     workStationId = portDef.getWorkCenterName();
@@ -1856,33 +1862,38 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                     }
                     transportOrder = transportOrders.get(0);
                 }
-                eventType = GALTransportStatus.WORKSTATION_EMPTY.name();
-                transactionCode = GALTransportStatus.WORKSTATION_EMPTY.getValue();
-                idocId = transportOrder.getIdocId().toString();
-                orderId = transportOrder.getTransportOrderId();
-                orderLineNumber = "";
-                orderType = TransportOrderType.INBOUND.getValue();
-                actualWorkStationId = portDef.getWorkCenterName();
-                galId = transportOrder.getGalId();
-                IfEventQueueDto dto = IfEventQueueDto
-                        .builder()
-                        .messageName(messageName)
-                        .eventType(eventType)
-                        .transactionCode(transactionCode)
-                        .carrierName(carrierName)
-                        .idocId(idocId)
-                        .galId(galId)
-                        .orderId(orderId)
-                        .orderLineNumber(orderLineNumber)
-                        .orderType(orderType)
-                        .errorText(errorText)
-                        .actualWeight(vo.getActualWeight())
-                        .actualZoneName(vo.getActualZoneName())
-                        .actualLocationId(actualLocationId)
-                        .actualWorkStationId(actualWorkStationId)
-                        .build();
-                ifEventQueueDtoList.add(dto);
-                return ifEventQueueDtoList;
+                if(StringUtils.equals(TransportOrderStatus.CANCEL_COMPLETED.getValue(),transportOrder.getTransportStatus())){
+                    return ifEventQueueDtoList;
+                }
+                else{
+                    eventType = GALTransportStatus.WORKSTATION_EMPTY.name();
+                    transactionCode = GALTransportStatus.WORKSTATION_EMPTY.getValue();
+                    idocId = transportOrder.getIdocId().toString();
+                    orderId = transportOrder.getTransportOrderId();
+                    orderLineNumber = "";
+                    orderType = TransportOrderType.INBOUND.getValue();
+                    actualWorkStationId = portDef.getWorkCenterName();
+                    galId = transportOrder.getGalId();
+                    IfEventQueueDto dto = IfEventQueueDto
+                            .builder()
+                            .messageName(messageName)
+                            .eventType(eventType)
+                            .transactionCode(transactionCode)
+                            .carrierName(carrierName)
+                            .idocId(idocId)
+                            .galId(galId)
+                            .orderId(orderId)
+                            .orderLineNumber(orderLineNumber)
+                            .orderType(orderType)
+                            .errorText(errorText)
+                            .actualWeight(vo.getActualWeight())
+                            .actualZoneName(vo.getActualZoneName())
+                            .actualLocationId(actualLocationId)
+                            .actualWorkStationId(actualWorkStationId)
+                            .build();
+                    ifEventQueueDtoList.add(dto);
+                    return ifEventQueueDtoList;
+                }
             }
         }
         else if (StringUtils.equals(DetailPortType.HORSESHOE_INBOUND.getValue(), portDef.getDetailPortType())) {

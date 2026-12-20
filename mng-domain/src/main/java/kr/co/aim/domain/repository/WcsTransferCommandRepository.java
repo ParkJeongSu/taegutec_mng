@@ -25,4 +25,5 @@ public interface WcsTransferCommandRepository {
     void deleteById(String transferCommandName);
 
     Page<WcsTransferCommand> findTransferCommands(WcsTransferCommandSearchCondition condition, Pageable pageable);
+
 }
