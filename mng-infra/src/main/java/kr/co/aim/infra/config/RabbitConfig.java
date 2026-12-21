@@ -19,7 +19,7 @@ import java.util.Map;
 @Configuration
 @Getter
 @Slf4j
-@Profile({"pex","tex","scheduler","simulator"})
+@Profile({"pex","tex","web","scheduler","simulator"})
 public class RabbitConfig {
 
     // --- Public Static 상수 (외부 참조용) ---

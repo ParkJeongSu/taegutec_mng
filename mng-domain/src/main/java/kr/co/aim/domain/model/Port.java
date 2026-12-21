@@ -1,6 +1,8 @@
 package kr.co.aim.domain.model;
+import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.enums.PortTransportState;
 import kr.co.aim.common.handler.HasTransactionInfo;
+import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.*;
 import lombok.*;
 
@@ -69,5 +71,49 @@ public class Port implements HasTransactionInfo {
     public void transportStateChanged(PortTransportStateChangedCommand command){
         this.apply(command.getTransactionInfo());
         setTransportState(command.getPortTransportStateName());
+    }
+
+    public static Port create(PortCreateCommand command) {
+        Port port = Port.builder()
+                .id(TsidUtils.nextId())
+                .equipmentName(command.getEquipmentName())
+                .portName(command.getPortName())
+                .portType(command.getPortType())
+                .description(command.getDescription())
+                .connectedStocker(command.getConnectedStocker())
+                .transportMode(command.getTransportMode())
+                .portState(command.getPortState())
+                .resourceState(command.getResourceState())
+                .transportState(command.getTransportState())
+                .carrierName(command.getCarrierName())
+                .transportJobId(command.getTransportJobId())
+                .build();
+        if (command.getTransactionInfo() != null) {
+            port.apply(command.getTransactionInfo());
+        }
+        return port;
+    }
+
+    public Port update(PortUpdateCommand command) {
+        if (command.getPortType() != null) setPortType(command.getPortType());
+        if (command.getDescription() != null) setDescription(command.getDescription());
+        if (command.getConnectedStocker() != null) setConnectedStocker(command.getConnectedStocker());
+        if (command.getTransportMode() != null) setTransportMode(command.getTransportMode());
+        if (command.getPortState() != null) setPortState(command.getPortState());
+        if (command.getResourceState() != null) setResourceState(command.getResourceState());
+        if (command.getTransportState() != null) setTransportState(command.getTransportState());
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getTransportJobId() != null) setTransportJobId(command.getTransportJobId());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        return this;
+    }
+
+    public Port delete(TransactionInfo tx) {
+        if (tx != null) {
+            this.apply(tx);
+        }
+        return this;
     }
 }

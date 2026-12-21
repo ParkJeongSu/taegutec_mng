@@ -1,6 +1,9 @@
 package kr.co.aim.domain.repository;
 
 import kr.co.aim.domain.model.Port;
+import kr.co.aim.domain.repository.condition.PortSearchCondition;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
@@ -59,5 +62,11 @@ public interface PortRepository {
 
     List<Port> findByTransportStateAndPortRoleType(String transportState,String portRoleType);
     List<Port> findByTransportStateAndDetailPortTypeIn(String transportState,List<String> detailPortType);
+
+    Page<Port> findPortWithConditions(PortSearchCondition condition, Pageable pageable);
+
+    List<Port> findAllById(List<Long> ids);
+
+    void deleteById(Long id);
 
 }
