@@ -403,17 +403,20 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
 
             ProductionOrder order = productionOrderMapper.toDomain(orderEntity);
             ProductionOrderResponse response = ProductionOrderResponse.fromOrder(order);
-            if (response != null && productDef != null) {
-                response.setProductDefId(productDef.getId() != null ? String.valueOf(productDef.getId()) : null);
-                response.setProductDefName(productDef.getProductDefName());
-                response.setFactoryName(productDef.getFactoryName());
-                response.setProductDescription1(productDef.getDescription1());
-                response.setProductDescription2(productDef.getDescription2());
-                response.setRatio(productDef.getRatio());
-                response.setDefaultReceiveQuantity(productDef.getDefaultReceiveQuantity());
-                response.setToleranceVal(productDef.getToleranceVal());
-            }
             if (response != null) {
+                if (productDef != null) {
+                    response.setProductDefId(productDef.getId() != null ? String.valueOf(productDef.getId()) : null);
+                    response.setProductDefName(productDef.getProductDefName());
+                    response.setFactoryName(productDef.getFactoryName());
+                    response.setProductDescription1(productDef.getDescription1() != null ? productDef.getDescription1() : "");
+                    response.setProductDescription2(productDef.getDescription2() != null ? productDef.getDescription2() : "");
+                    response.setRatio(productDef.getRatio());
+                    response.setDefaultReceiveQuantity(productDef.getDefaultReceiveQuantity());
+                    response.setToleranceVal(productDef.getToleranceVal());
+                } else {
+                    response.setProductDescription1("");
+                    response.setProductDescription2("");
+                }
                 converted.add(response);
             }
         }

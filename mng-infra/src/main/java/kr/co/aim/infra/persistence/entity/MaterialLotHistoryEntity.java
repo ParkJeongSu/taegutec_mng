@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @AllArgsConstructor
-@Table(name = "MATERIAL_LOT_HISTORY", catalog = "NEXBEDEF", schema = "dbo")
+@Table(name = "MATERIAL_LOT_HISTORY", catalog = "NEXBEMNG", schema = "dbo")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MaterialLotHistoryEntity implements IBaseHistoryEntity {
 

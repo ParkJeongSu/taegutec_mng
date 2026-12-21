@@ -29,7 +29,9 @@ import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -348,8 +350,28 @@ public class LotRepositoryImpl implements LotRepository {
         return createTime != null ? lotEntity.createTime.eq(createTime) : null;
     }
 
-    private BooleanExpression dueDateEq(LocalDateTime dueDate) {
-        return dueDate != null ? lotEntity.dueDate.eq(dueDate) : null;
+    private BooleanExpression dueDateEq(String dueDate) {
+        if (!StringUtils.hasText(dueDate)) {
+            return null;
+        }
+        String trimmed = dueDate.trim();
+        LocalDate targetDate;
+        try {
+            if (trimmed.length() == 10) {
+                targetDate = LocalDate.parse(trimmed);
+            } else {
+                String normalized = trimmed.replace(" ", "T");
+                targetDate = LocalDateTime.parse(normalized).toLocalDate();
+            }
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("올바르지 않은 dueDate 형식입니다: " + dueDate);
+        }
+
+        LocalDateTime startOfDay = targetDate.atStartOfDay();
+        LocalDateTime startOfNextDay = targetDate.plusDays(1).atStartOfDay();
+
+        return lotEntity.dueDate.goe(startOfDay)
+                .and(lotEntity.dueDate.lt(startOfNextDay));
     }
 
     private BooleanExpression validationTimeEq(LocalDateTime validationTime) {

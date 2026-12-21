@@ -29,8 +29,7 @@ public class LotSearchCondition {
     private Long mngKey;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime createTime;
-    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-    private LocalDateTime dueDate;
+    private String dueDate;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime validationTime;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)

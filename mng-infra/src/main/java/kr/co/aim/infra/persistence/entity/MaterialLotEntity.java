@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @AllArgsConstructor
-@Table(name = "MATERIAL_LOT", catalog = "NEXBEDEF", schema = "dbo")
+@Table(name = "MATERIAL_LOT", catalog = "NEXBEMNG", schema = "dbo")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class MaterialLotEntity {
 
