@@ -24,9 +24,15 @@ public class LotCreateRequestDto {
 
     @Schema(description = "제품 정의명", example = "PART-001")
     private String productDefName;
+
+    @Schema(description = "LOT 그룹 ID (TSID 문자열)", example = "877810665130787300")
+    private String lotGroupId;
     private String orderId;
     private String orderLineNumber;
     private String productionOrderId;
+
+    @Schema(description = "LOT 상태", example = "ACTIVE")
+    private String lotStatus;
     private String productionStatus;
     private String processStatus;
     private BigDecimal quantity;

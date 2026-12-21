@@ -16,10 +16,12 @@ public class LotHistorySearchCondition {
     private String lotName;
     private String carrierName;
     private String productDefName;
+    private Long lotGroupId;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
     private Integer seq;
+    private String lotStatus;
     private String productionStatus;
     private String processStatus;
     private BigDecimal quantity;

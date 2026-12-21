@@ -31,6 +31,9 @@ public class LotEntity {
     @Column(name = "PRODUCT_DEF_NAME", length = 40)
     private String productDefName;
 
+    @Column(name = "LOT_GROUP_ID")
+    private Long lotGroupId;
+
     @Column(name = "ORDER_ID")
     private String orderId;
 
@@ -42,6 +45,9 @@ public class LotEntity {
 
     @Column(name = "SEQ")
     private Integer seq;
+
+    @Column(name = "LOT_STATUS", length = 40)
+    private String lotStatus;
 
     @Column(name = "PRODUCTION_STATUS")
     private String productionStatus;

@@ -226,10 +226,12 @@ public class LotRepositoryImpl implements LotRepository {
                 lotNameContains(condition.getLotName()),
                 carrierNameContains(condition.getCarrierName()),
                 productDefNameContains(condition.getProductDefName()),
+                lotGroupIdEq(condition.getLotGroupId()),
                 orderIdContains(condition.getOrderId()),
                 orderLineNumberContains(condition.getOrderLineNumber()),
                 productionOrderIdEq(condition.getProductionOrderId()),
                 seqEq(condition.getSeq()),
+                lotStatusContains(condition.getLotStatus()),
                 productionStatusContains(condition.getProductionStatus()),
                 processStatusContains(condition.getProcessStatus()),
                 quantityEq(condition.getQuantity()),
@@ -272,6 +274,10 @@ public class LotRepositoryImpl implements LotRepository {
         return StringUtils.hasText(productDefName) ? lotEntity.productDefName.contains(productDefName) : null;
     }
 
+    private BooleanExpression lotGroupIdEq(Long lotGroupId) {
+        return lotGroupId != null ? lotEntity.lotGroupId.eq(lotGroupId) : null;
+    }
+
     private BooleanExpression orderIdContains(String orderId) {
         return StringUtils.hasText(orderId) ? lotEntity.orderId.contains(orderId) : null;
     }
@@ -286,6 +292,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression seqEq(Integer seq) {
         return seq != null ? lotEntity.seq.eq(seq) : null;
+    }
+
+    private BooleanExpression lotStatusContains(String lotStatus) {
+        return StringUtils.hasText(lotStatus) ? lotEntity.lotStatus.contains(lotStatus) : null;
     }
 
     private BooleanExpression productionStatusContains(String productionStatus) {
@@ -455,10 +465,12 @@ public class LotRepositoryImpl implements LotRepository {
                 historyLotNameContains(condition.getLotName()),
                 historyCarrierNameContains(condition.getCarrierName()),
                 historyProductDefNameContains(condition.getProductDefName()),
+                historyLotGroupIdEq(condition.getLotGroupId()),
                 historyOrderIdContains(condition.getOrderId()),
                 historyOrderLineNumberContains(condition.getOrderLineNumber()),
                 historyProductionOrderIdEq(condition.getProductionOrderId()),
                 historySeqEq(condition.getSeq()),
+                historyLotStatusContains(condition.getLotStatus()),
                 historyProductionStatusContains(condition.getProductionStatus()),
                 historyProcessStatusContains(condition.getProcessStatus()),
                 historyQuantityEq(condition.getQuantity()),
@@ -502,6 +514,10 @@ public class LotRepositoryImpl implements LotRepository {
         return StringUtils.hasText(productDefName) ? lotHistoryEntity.productDefName.contains(productDefName) : null;
     }
 
+    private BooleanExpression historyLotGroupIdEq(Long lotGroupId) {
+        return lotGroupId != null ? lotHistoryEntity.lotGroupId.eq(lotGroupId) : null;
+    }
+
     private BooleanExpression historyOrderIdContains(String orderId) {
         return StringUtils.hasText(orderId) ? lotHistoryEntity.orderId.contains(orderId) : null;
     }
@@ -516,6 +532,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression historySeqEq(Integer seq) {
         return seq != null ? lotHistoryEntity.seq.eq(seq) : null;
+    }
+
+    private BooleanExpression historyLotStatusContains(String lotStatus) {
+        return StringUtils.hasText(lotStatus) ? lotHistoryEntity.lotStatus.contains(lotStatus) : null;
     }
 
     private BooleanExpression historyProductionStatusContains(String productionStatus) {

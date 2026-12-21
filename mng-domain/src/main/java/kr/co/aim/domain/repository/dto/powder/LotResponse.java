@@ -33,6 +33,9 @@ public class LotResponse {
     @Schema(description = "제품 정의명", example = "PART-001")
     private String productDefName;
 
+    @Schema(description = "LOT 그룹 ID (TSID 문자열)", example = "877810665130787300")
+    private String lotGroupId;
+
     @Schema(description = "오더 ID", example = "ORD-2026-0001")
     private String orderId;
 
@@ -44,6 +47,9 @@ public class LotResponse {
 
     @Schema(description = "순번", example = "1")
     private Integer seq;
+
+    @Schema(description = "LOT 상태", example = "ACTIVE")
+    private String lotStatus;
 
     @Schema(description = "생산 상태", example = "WAIT")
     private String productionStatus;
@@ -199,10 +205,12 @@ public class LotResponse {
                 .lotName(lot.getLotName())
                 .carrierName(lot.getCarrierName())
                 .productDefName(lot.getProductDefName())
+                .lotGroupId(lot.getLotGroupId() != null ? String.valueOf(lot.getLotGroupId()) : null)
                 .orderId(lot.getOrderId())
                 .orderLineNumber(lot.getOrderLineNumber())
                 .productionOrderId(lot.getProductionOrderId() != null ? String.valueOf(lot.getProductionOrderId()) : null)
                 .seq(lot.getSeq())
+                .lotStatus(lot.getLotStatus())
                 .productionStatus(lot.getProductionStatus())
                 .processStatus(lot.getProcessStatus())
                 .quantity(lot.getQuantity())

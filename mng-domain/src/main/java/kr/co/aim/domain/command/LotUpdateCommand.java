@@ -15,10 +15,12 @@ public class LotUpdateCommand {
     private final TransactionInfo transactionInfo;
     private final String carrierName;
     private final String productDefName;
+    private final Long lotGroupId;
     private final String orderId;
     private final String orderLineNumber;
     private final Long productionOrderId;
     private final Integer seq;
+    private final String lotStatus;
     private final String productionStatus;
     private final String processStatus;
     private final BigDecimal quantity;

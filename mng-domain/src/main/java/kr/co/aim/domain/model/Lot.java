@@ -25,10 +25,12 @@ public class Lot implements HasTransactionInfo {
     private String lotName;
     private String carrierName;
     private String productDefName;
+    private Long lotGroupId;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
     private Integer seq;
+    private String lotStatus;
     private String productionStatus;
     private String processStatus;
     private BigDecimal quantity;
@@ -59,9 +61,11 @@ public class Lot implements HasTransactionInfo {
                 .lotName(command.getLotName())
                 .carrierName(command.getCarrierName())
                 .productDefName(command.getProductDefName())
+                .lotGroupId(command.getLotGroupId())
                 .orderId(command.getOrderId())
                 .orderLineNumber(command.getOrderLineNumber())
                 .productionOrderId(command.getProductionOrderId())
+                .lotStatus(command.getLotStatus())
                 .productionStatus(command.getProductionStatus())
                 .processStatus(command.getProcessStatus())
                 .quantity(command.getQuantity())
@@ -171,10 +175,12 @@ public class Lot implements HasTransactionInfo {
                     .lotName(getLotName())
                     .carrierName(command.getCarrierName())
                     .productDefName(getProductDefName())
+                    .lotGroupId(getLotGroupId())
                     .createTime(getCreateTime())
                     .dueDate(getDueDate())
                     .orderId(getOrderId())
                     .orderLineNumber(getOrderLineNumber())
+                    .lotStatus(getLotStatus())
                     .productionStatus(ProductionStatus.WAIT.getValue())
                     .processStatus(ProcessStatus.WAIT.getValue())
                     .quantity(command.getQuantity())
@@ -211,10 +217,12 @@ public class Lot implements HasTransactionInfo {
     public Lot update(LotUpdateCommand command) {
         if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
         if (command.getProductDefName() != null) setProductDefName(command.getProductDefName());
+        if (command.getLotGroupId() != null) setLotGroupId(command.getLotGroupId());
         if (command.getOrderId() != null) setOrderId(command.getOrderId());
         if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
         if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());
         if (command.getSeq() != null) setSeq(command.getSeq());
+        if (command.getLotStatus() != null) setLotStatus(command.getLotStatus());
         if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
         if (command.getProcessStatus() != null) setProcessStatus(command.getProcessStatus());
         if (command.getQuantity() != null) setQuantity(command.getQuantity());
