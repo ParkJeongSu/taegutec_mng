@@ -380,7 +380,7 @@ public class LotService {
         String eventUser = dto.getEventUser();
         String eventComment = dto.getEventComment();
         String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : EventName.LOT_HOLD.getValue();
+                ? dto.getEventName().trim() : EventName.HOLD_RELEASE.getValue();
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
         Optional<Lot> optionalLot = lotRepository.findById(lotId);
