@@ -17,6 +17,7 @@ public class LotHistory implements IBaseHistoryEntity {
     private Long id;
     private String lotName;
     private String carrierName;
+    private String productDefName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
@@ -26,6 +27,8 @@ public class LotHistory implements IBaseHistoryEntity {
     private BigDecimal quantity;
     private BigDecimal galQuantity;
     private Long mngKey;
+    private LocalDateTime createTime;
+    private LocalDateTime dueDate;
     private LocalDateTime validationTime;
     private LocalDateTime jobStartTime;
     private LocalDateTime jobEndTime;

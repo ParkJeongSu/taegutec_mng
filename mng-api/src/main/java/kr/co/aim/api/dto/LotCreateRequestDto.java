@@ -21,6 +21,9 @@ public class LotCreateRequestDto {
     @Schema(description = "LOT명", requiredMode = Schema.RequiredMode.REQUIRED)
     private String lotName;
     private String carrierName;
+
+    @Schema(description = "제품 정의명", example = "PART-001")
+    private String productDefName;
     private String orderId;
     private String orderLineNumber;
     private String productionOrderId;
@@ -29,6 +32,13 @@ public class LotCreateRequestDto {
     private BigDecimal quantity;
     private BigDecimal galQuantity;
     private String mngKey;
+
+    @Schema(description = "생성 일시", example = "2026-12-21T09:00:00")
+    private LocalDateTime createTime;
+
+    @Schema(description = "납기 일시", example = "2026-12-25T18:00:00")
+    private LocalDateTime dueDate;
+
     private LocalDateTime jobStartTime;
     private LocalDateTime jobEndTime;
     private String mantiRequestState;

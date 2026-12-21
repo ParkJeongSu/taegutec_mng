@@ -16,6 +16,7 @@ public class LotCreateCommand {
     private final Long id;
     private final String lotName;
     private final String carrierName;
+    private final String productDefName;
     private final String orderId;
     private final String orderLineNumber;
     private final Long productionOrderId;
@@ -24,6 +25,8 @@ public class LotCreateCommand {
     private final BigDecimal quantity;
     private final BigDecimal galQuantity;
     private final Long mngKey;
+    private final LocalDateTime createTime;
+    private final LocalDateTime dueDate;
     private final LocalDateTime jobStartTime;
     private final LocalDateTime jobEndTime;
     private final String mantiRequestState;

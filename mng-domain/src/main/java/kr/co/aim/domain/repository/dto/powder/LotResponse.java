@@ -30,6 +30,9 @@ public class LotResponse {
     @Schema(description = "캐리어명", example = "CAR-001")
     private String carrierName;
 
+    @Schema(description = "제품 정의명", example = "PART-001")
+    private String productDefName;
+
     @Schema(description = "오더 ID", example = "ORD-2026-0001")
     private String orderId;
 
@@ -56,6 +59,12 @@ public class LotResponse {
 
     @Schema(description = "MNG 키 (TSID 문자열)", example = "877810665130787200")
     private String mngKey;
+
+    @Schema(description = "생성 일시", example = "2026-12-21T09:00:00")
+    private LocalDateTime createTime;
+
+    @Schema(description = "납기 일시", example = "2026-12-25T18:00:00")
+    private LocalDateTime dueDate;
 
     @Schema(description = "검증 일시", example = "2026-12-11T09:00:00")
     private LocalDateTime validationTime;
@@ -189,6 +198,7 @@ public class LotResponse {
                 .id(lot.getId() != null ? String.valueOf(lot.getId()) : null)
                 .lotName(lot.getLotName())
                 .carrierName(lot.getCarrierName())
+                .productDefName(lot.getProductDefName())
                 .orderId(lot.getOrderId())
                 .orderLineNumber(lot.getOrderLineNumber())
                 .productionOrderId(lot.getProductionOrderId() != null ? String.valueOf(lot.getProductionOrderId()) : null)
@@ -198,6 +208,8 @@ public class LotResponse {
                 .quantity(lot.getQuantity())
                 .galQuantity(lot.getGalQuantity())
                 .mngKey(lot.getMngKey() != null ? String.valueOf(lot.getMngKey()) : null)
+                .createTime(lot.getCreateTime())
+                .dueDate(lot.getDueDate())
                 .validationTime(lot.getValidationTime())
                 .jobStartTime(lot.getJobStartTime())
                 .jobEndTime(lot.getJobEndTime())

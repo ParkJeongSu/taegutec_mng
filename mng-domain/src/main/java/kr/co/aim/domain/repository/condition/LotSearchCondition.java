@@ -15,6 +15,7 @@ public class LotSearchCondition {
     private Long id;
     private String lotName;
     private String carrierName;
+    private String productDefName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
@@ -24,6 +25,10 @@ public class LotSearchCondition {
     private BigDecimal quantity;
     private BigDecimal galQuantity;
     private Long mngKey;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+    private LocalDateTime createTime;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+    private LocalDateTime dueDate;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime validationTime;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)

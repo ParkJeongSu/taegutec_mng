@@ -225,6 +225,7 @@ public class LotRepositoryImpl implements LotRepository {
                 idEq(condition.getId()),
                 lotNameContains(condition.getLotName()),
                 carrierNameContains(condition.getCarrierName()),
+                productDefNameContains(condition.getProductDefName()),
                 orderIdContains(condition.getOrderId()),
                 orderLineNumberContains(condition.getOrderLineNumber()),
                 productionOrderIdEq(condition.getProductionOrderId()),
@@ -234,6 +235,8 @@ public class LotRepositoryImpl implements LotRepository {
                 quantityEq(condition.getQuantity()),
                 galQuantityEq(condition.getGalQuantity()),
                 mngKeyEq(condition.getMngKey()),
+                createTimeEq(condition.getCreateTime()),
+                dueDateEq(condition.getDueDate()),
                 validationTimeEq(condition.getValidationTime()),
                 jobStartTimeEq(condition.getJobStartTime()),
                 jobEndTimeEq(condition.getJobEndTime()),
@@ -263,6 +266,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression carrierNameContains(String carrierName) {
         return StringUtils.hasText(carrierName) ? lotEntity.carrierName.contains(carrierName) : null;
+    }
+
+    private BooleanExpression productDefNameContains(String productDefName) {
+        return StringUtils.hasText(productDefName) ? lotEntity.productDefName.contains(productDefName) : null;
     }
 
     private BooleanExpression orderIdContains(String orderId) {
@@ -299,6 +306,14 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression mngKeyEq(Long mngKey) {
         return mngKey != null ? lotEntity.mngKey.eq(mngKey) : null;
+    }
+
+    private BooleanExpression createTimeEq(LocalDateTime createTime) {
+        return createTime != null ? lotEntity.createTime.eq(createTime) : null;
+    }
+
+    private BooleanExpression dueDateEq(LocalDateTime dueDate) {
+        return dueDate != null ? lotEntity.dueDate.eq(dueDate) : null;
     }
 
     private BooleanExpression validationTimeEq(LocalDateTime validationTime) {
@@ -439,6 +454,7 @@ public class LotRepositoryImpl implements LotRepository {
                 historyIdEq(condition.getId()),
                 historyLotNameContains(condition.getLotName()),
                 historyCarrierNameContains(condition.getCarrierName()),
+                historyProductDefNameContains(condition.getProductDefName()),
                 historyOrderIdContains(condition.getOrderId()),
                 historyOrderLineNumberContains(condition.getOrderLineNumber()),
                 historyProductionOrderIdEq(condition.getProductionOrderId()),
@@ -448,6 +464,8 @@ public class LotRepositoryImpl implements LotRepository {
                 historyQuantityEq(condition.getQuantity()),
                 historyGalQuantityEq(condition.getGalQuantity()),
                 historyMngKeyEq(condition.getMngKey()),
+                historyCreateTimeEq(condition.getCreateTime()),
+                historyDueDateEq(condition.getDueDate()),
                 historyValidationTimeEq(condition.getValidationTime()),
                 historyJobStartTimeEq(condition.getJobStartTime()),
                 historyJobEndTimeEq(condition.getJobEndTime()),
@@ -478,6 +496,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression historyCarrierNameContains(String carrierName) {
         return StringUtils.hasText(carrierName) ? lotHistoryEntity.carrierName.contains(carrierName) : null;
+    }
+
+    private BooleanExpression historyProductDefNameContains(String productDefName) {
+        return StringUtils.hasText(productDefName) ? lotHistoryEntity.productDefName.contains(productDefName) : null;
     }
 
     private BooleanExpression historyOrderIdContains(String orderId) {
@@ -514,6 +536,14 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression historyMngKeyEq(Long mngKey) {
         return mngKey != null ? lotHistoryEntity.mngKey.eq(mngKey) : null;
+    }
+
+    private BooleanExpression historyCreateTimeEq(LocalDateTime createTime) {
+        return createTime != null ? lotHistoryEntity.createTime.eq(createTime) : null;
+    }
+
+    private BooleanExpression historyDueDateEq(LocalDateTime dueDate) {
+        return dueDate != null ? lotHistoryEntity.dueDate.eq(dueDate) : null;
     }
 
     private BooleanExpression historyValidationTimeEq(LocalDateTime validationTime) {

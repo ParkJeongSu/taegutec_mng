@@ -28,6 +28,9 @@ public class LotEntity {
     @Column(name = "CARRIER_NAME")
     private String carrierName;
 
+    @Column(name = "PRODUCT_DEF_NAME", length = 40)
+    private String productDefName;
+
     @Column(name = "ORDER_ID")
     private String orderId;
 
@@ -54,6 +57,12 @@ public class LotEntity {
 
     @Column(name = "MNG_KEY")
     private Long mngKey;
+
+    @Column(name = "CREATE_TIME")
+    private LocalDateTime createTime;
+
+    @Column(name = "DUE_DATE")
+    private LocalDateTime dueDate;
 
     @Column(name = "VALIDATION_TIME")
     private LocalDateTime validationTime;

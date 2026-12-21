@@ -24,6 +24,7 @@ public class Lot implements HasTransactionInfo {
     private Long id;
     private String lotName;
     private String carrierName;
+    private String productDefName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
@@ -33,6 +34,8 @@ public class Lot implements HasTransactionInfo {
     private BigDecimal quantity;
     private BigDecimal galQuantity;
     private Long mngKey;
+    private LocalDateTime createTime;
+    private LocalDateTime dueDate;
     private LocalDateTime validationTime;
     private LocalDateTime jobStartTime;
     private LocalDateTime jobEndTime;
@@ -55,6 +58,7 @@ public class Lot implements HasTransactionInfo {
                 .id(TsidUtils.nextId())
                 .lotName(command.getLotName())
                 .carrierName(command.getCarrierName())
+                .productDefName(command.getProductDefName())
                 .orderId(command.getOrderId())
                 .orderLineNumber(command.getOrderLineNumber())
                 .productionOrderId(command.getProductionOrderId())
@@ -63,6 +67,8 @@ public class Lot implements HasTransactionInfo {
                 .quantity(command.getQuantity())
                 .galQuantity(command.getGalQuantity())
                 .mngKey(command.getMngKey())
+                .createTime(command.getCreateTime())
+                .dueDate(command.getDueDate())
                 .jobStartTime(command.getJobStartTime())
                 .jobEndTime(command.getJobEndTime())
                 .mantiRequestState(command.getMantiRequestState())
@@ -164,6 +170,9 @@ public class Lot implements HasTransactionInfo {
                     .id(TsidUtils.nextId())
                     .lotName(getLotName())
                     .carrierName(command.getCarrierName())
+                    .productDefName(getProductDefName())
+                    .createTime(getCreateTime())
+                    .dueDate(getDueDate())
                     .orderId(getOrderId())
                     .orderLineNumber(getOrderLineNumber())
                     .productionStatus(ProductionStatus.WAIT.getValue())
@@ -201,6 +210,7 @@ public class Lot implements HasTransactionInfo {
 
     public Lot update(LotUpdateCommand command) {
         if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getProductDefName() != null) setProductDefName(command.getProductDefName());
         if (command.getOrderId() != null) setOrderId(command.getOrderId());
         if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
         if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());
@@ -210,6 +220,8 @@ public class Lot implements HasTransactionInfo {
         if (command.getQuantity() != null) setQuantity(command.getQuantity());
         if (command.getGalQuantity() != null) setGalQuantity(command.getGalQuantity());
         if (command.getMngKey() != null) setMngKey(command.getMngKey());
+        if (command.getCreateTime() != null) setCreateTime(command.getCreateTime());
+        if (command.getDueDate() != null) setDueDate(command.getDueDate());
         if (command.getValidationTime() != null) setValidationTime(command.getValidationTime());
         if (command.getJobStartTime() != null) setJobStartTime(command.getJobStartTime());
         if (command.getJobEndTime() != null) setJobEndTime(command.getJobEndTime());

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class LotUpdateCommand {
     private final TransactionInfo transactionInfo;
     private final String carrierName;
+    private final String productDefName;
     private final String orderId;
     private final String orderLineNumber;
     private final Long productionOrderId;
@@ -23,6 +24,8 @@ public class LotUpdateCommand {
     private final BigDecimal quantity;
     private final BigDecimal galQuantity;
     private final Long mngKey;
+    private final LocalDateTime createTime;
+    private final LocalDateTime dueDate;
     private final LocalDateTime validationTime;
     private final LocalDateTime jobStartTime;
     private final LocalDateTime jobEndTime;
