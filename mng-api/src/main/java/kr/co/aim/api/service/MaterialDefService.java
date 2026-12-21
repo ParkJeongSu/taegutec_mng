@@ -3,7 +3,6 @@ package kr.co.aim.api.service;
 import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.MaterialDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialDefCreateRequestDto;
-import kr.co.aim.api.dto.MaterialDefResponse;
 import kr.co.aim.api.dto.MaterialDefUpdateRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.MaterialDefCreateCommand;
@@ -11,6 +10,7 @@ import kr.co.aim.domain.command.MaterialDefUpdateCommand;
 import kr.co.aim.domain.model.MaterialDef;
 import kr.co.aim.domain.repository.MaterialDefRepository;
 import kr.co.aim.domain.repository.condition.MaterialDefSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialDefResponse;
 import kr.co.aim.infra.persistence.entity.MaterialDefHistoryEntity;
 import kr.co.aim.infra.persistence.mapper.MaterialDefMapper;
 import lombok.RequiredArgsConstructor;
@@ -40,12 +40,7 @@ public class MaterialDefService {
      */
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<MaterialDefResponse> findMaterialDefs(MaterialDefSearchCondition condition, Pageable pageable) {
-        Page<MaterialDef> pageResult = materialDefRepository.findMaterialDefsWithConditions(condition, pageable);
-        List<MaterialDefResponse> content = new ArrayList<>();
-        for (MaterialDef item : pageResult.getContent()) {
-            content.add(MaterialDefResponse.fromDomain(item));
-        }
-        return new PageImpl<>(content, pageable, pageResult.getTotalElements());
+        return materialDefRepository.findMaterialDefsWithConditions(condition, pageable);
     }
 
     /**
@@ -56,11 +51,11 @@ public class MaterialDefService {
         if (id == null) {
             throw new IllegalArgumentException("조회할 자재 정의(MATERIAL_DEF) ID가 유효하지 않습니다.");
         }
-        Optional<MaterialDef> optional = materialDefRepository.findById(id);
+        Optional<MaterialDefResponse> optional = materialDefRepository.findByIdWithClass(id);
         if (optional.isEmpty()) {
             throw new IllegalArgumentException("해당 자재 정의(MATERIAL_DEF)이(가) 존재하지 않습니다. ID: " + id);
         }
-        return MaterialDefResponse.fromDomain(optional.get());
+        return optional.get();
     }
 
     /**

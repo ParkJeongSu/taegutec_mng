@@ -1,5 +1,6 @@
 package kr.co.aim.infra.persistence.adapter;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -9,6 +10,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.domain.model.MaterialDef;
 import kr.co.aim.domain.repository.MaterialDefRepository;
 import kr.co.aim.domain.repository.condition.MaterialDefSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialDefResponse;
 import kr.co.aim.infra.persistence.entity.MaterialDefEntity;
 import kr.co.aim.infra.persistence.mapper.MaterialDefMapper;
 import kr.co.aim.infra.persistence.springdatajpa.MaterialDefJpaRepository;
@@ -24,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static kr.co.aim.infra.persistence.entity.QMaterialClassDefEntity.materialClassDefEntity;
 import static kr.co.aim.infra.persistence.entity.QMaterialDefEntity.materialDefEntity;
 
 /**
@@ -61,6 +64,30 @@ public class MaterialDefRepositoryImpl implements MaterialDefRepository {
     }
 
     @Override
+    public Optional<MaterialDefResponse> findByIdWithClass(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        Tuple tuple = queryFactory
+                .select(materialDefEntity, materialClassDefEntity.materialClassDefName)
+                .from(materialDefEntity)
+                .leftJoin(materialClassDefEntity)
+                .on(materialDefEntity.materialClassId.eq(materialClassDefEntity.id))
+                .where(materialDefEntity.id.eq(id))
+                .fetchOne();
+
+        if (tuple == null) {
+            return Optional.empty();
+        }
+        MaterialDefEntity entity = tuple.get(materialDefEntity);
+        if (entity == null) {
+            return Optional.empty();
+        }
+        String classDefName = tuple.get(materialClassDefEntity.materialClassDefName);
+        return Optional.of(MaterialDefResponse.fromDomain(materialDefMapper.toDomain(entity), classDefName));
+    }
+
+    @Override
     public Optional<MaterialDef> findByMaterialDefName(String materialDefName) {
         if (!StringUtils.hasText(materialDefName)) {
             return Optional.empty();
@@ -90,10 +117,12 @@ public class MaterialDefRepositoryImpl implements MaterialDefRepository {
     }
 
     @Override
-    public Page<MaterialDef> findMaterialDefsWithConditions(MaterialDefSearchCondition condition, Pageable pageable) {
-        JPAQuery<MaterialDefEntity> query = queryFactory
-                .select(materialDefEntity)
+    public Page<MaterialDefResponse> findMaterialDefsWithConditions(MaterialDefSearchCondition condition, Pageable pageable) {
+        JPAQuery<Tuple> query = queryFactory
+                .select(materialDefEntity, materialClassDefEntity.materialClassDefName)
                 .from(materialDefEntity)
+                .leftJoin(materialClassDefEntity)
+                .on(materialDefEntity.materialClassId.eq(materialClassDefEntity.id))
                 .where(
                         materialDefNameContains(condition.getMaterialDefName()),
                         descriptionContains(condition.getDescription()),
@@ -112,12 +141,14 @@ public class MaterialDefRepositoryImpl implements MaterialDefRepository {
             query.limit(pageable.getPageSize());
         }
 
-        List<MaterialDefEntity> content = query.fetch();
-        List<MaterialDef> converted = new ArrayList<>();
-        for (MaterialDefEntity entity : content) {
+        List<Tuple> content = query.fetch();
+        List<MaterialDefResponse> converted = new ArrayList<>();
+        for (Tuple tuple : content) {
+            MaterialDefEntity entity = tuple.get(materialDefEntity);
             if (entity != null) {
                 MaterialDef domain = materialDefMapper.toDomain(entity);
-                converted.add(domain);
+                String classDefName = tuple.get(materialClassDefEntity.materialClassDefName);
+                converted.add(MaterialDefResponse.fromDomain(domain, classDefName));
             }
         }
 

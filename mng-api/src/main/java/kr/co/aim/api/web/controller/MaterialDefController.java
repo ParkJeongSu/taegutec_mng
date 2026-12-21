@@ -2,13 +2,13 @@ package kr.co.aim.api.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import kr.co.aim.domain.repository.dto.MaterialDefDeleteRequestDto;
 import kr.co.aim.api.dto.MaterialDefCreateRequestDto;
-import kr.co.aim.api.dto.MaterialDefResponse;
 import kr.co.aim.api.dto.MaterialDefUpdateRequestDto;
 import kr.co.aim.api.service.MaterialDefService;
 import kr.co.aim.common.annotation.ResponseAnnotation;
 import kr.co.aim.domain.repository.condition.MaterialDefSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialDefDeleteRequestDto;
+import kr.co.aim.domain.repository.dto.MaterialDefResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springdoc.core.annotations.ParameterObject;
