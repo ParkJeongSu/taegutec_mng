@@ -1,4 +1,4 @@
-package kr.co.aim.api.dto;
+package kr.co.aim.domain.repository.dto;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
@@ -31,6 +31,18 @@ public class MaterialLotResponse {
     @Schema(description = "자재 정의 ID", example = "877810665130787535")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long materialDefId;
+
+    @Schema(description = "자재 정의명 (MATERIAL_DEF 조인)", example = "MAT-001")
+    private String materialDefName;
+
+    @Schema(description = "자재 분류 정의명 (MATERIAL_CLASS_DEF 조인)", example = "RAW_MATERIAL")
+    private String materialClassDefName;
+
+    @Schema(description = "단위 (MATERIAL_DEF 조인)", example = "KG")
+    private String unit;
+
+    @Schema(description = "설명 (MATERIAL_DEF 조인)", example = "고순도 원재료")
+    private String description;
 
     @Schema(description = "상위 자재 로트 ID", example = "877810665130787536")
     @JsonSerialize(using = ToStringSerializer.class)
@@ -74,5 +86,22 @@ public class MaterialLotResponse {
                 .eventUser(domain.getEventUser())
                 .eventComment(domain.getEventComment())
                 .build();
+    }
+
+    public static MaterialLotResponse fromDomain(
+            MaterialLot domain,
+            String materialDefName,
+            String materialClassDefName,
+            String unit,
+            String description
+    ) {
+        MaterialLotResponse response = fromDomain(domain);
+        if (response != null) {
+            response.setMaterialDefName(materialDefName);
+            response.setMaterialClassDefName(materialClassDefName);
+            response.setUnit(unit);
+            response.setDescription(description);
+        }
+        return response;
     }
 }

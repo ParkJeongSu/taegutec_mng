@@ -1,8 +1,8 @@
 package kr.co.aim.api.service;
 
 import kr.co.aim.domain.repository.dto.MaterialLotDeleteRequestDto;
+import kr.co.aim.domain.repository.dto.MaterialLotResponse;
 import kr.co.aim.api.dto.MaterialLotCreateRequestDto;
-import kr.co.aim.api.dto.MaterialLotResponse;
 import kr.co.aim.api.dto.MaterialLotUpdateRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.MaterialLotCreateCommand;
@@ -39,12 +39,7 @@ public class MaterialLotService {
      */
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<MaterialLotResponse> findMaterialLots(MaterialLotSearchCondition condition, Pageable pageable) {
-        Page<MaterialLot> pageResult = materialLotRepository.findMaterialLotsWithConditions(condition, pageable);
-        List<MaterialLotResponse> content = new ArrayList<>();
-        for (MaterialLot item : pageResult.getContent()) {
-            content.add(MaterialLotResponse.fromDomain(item));
-        }
-        return new PageImpl<>(content, pageable, pageResult.getTotalElements());
+        return materialLotRepository.findMaterialLotsWithConditions(condition, pageable);
     }
 
     /**
@@ -55,11 +50,11 @@ public class MaterialLotService {
         if (id == null) {
             throw new IllegalArgumentException("조회할 자재 로트(MATERIAL_LOT) ID가 유효하지 않습니다.");
         }
-        Optional<MaterialLot> optional = materialLotRepository.findById(id);
+        Optional<MaterialLotResponse> optional = materialLotRepository.findByIdWithDefAndClass(id);
         if (optional.isEmpty()) {
             throw new IllegalArgumentException("해당 자재 로트(MATERIAL_LOT)이(가) 존재하지 않습니다. ID: " + id);
         }
-        return MaterialLotResponse.fromDomain(optional.get());
+        return optional.get();
     }
 
     /**

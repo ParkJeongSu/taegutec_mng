@@ -2,6 +2,7 @@ package kr.co.aim.domain.repository;
 
 import kr.co.aim.domain.model.MaterialLot;
 import kr.co.aim.domain.repository.condition.MaterialLotSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialLotResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -14,6 +15,8 @@ public interface MaterialLotRepository {
 
     Optional<MaterialLot> findById(Long id);
 
+    Optional<MaterialLotResponse> findByIdWithDefAndClass(Long id);
+
     Optional<MaterialLot> findByMaterialLotId(String materialLotId);
 
     MaterialLot save(MaterialLot materialLot);
@@ -22,7 +25,7 @@ public interface MaterialLotRepository {
 
     void deleteAllByIdInBatch(List<Long> ids);
 
-    Page<MaterialLot> findMaterialLotsWithConditions(MaterialLotSearchCondition condition, Pageable pageable);
+    Page<MaterialLotResponse> findMaterialLotsWithConditions(MaterialLotSearchCondition condition, Pageable pageable);
 
     List<MaterialLot> findAllById(List<Long> ids);
 }

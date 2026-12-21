@@ -1,5 +1,6 @@
 package kr.co.aim.infra.persistence.adapter;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -9,6 +10,7 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.domain.model.MaterialLot;
 import kr.co.aim.domain.repository.MaterialLotRepository;
 import kr.co.aim.domain.repository.condition.MaterialLotSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialLotResponse;
 import kr.co.aim.infra.persistence.entity.MaterialLotEntity;
 import kr.co.aim.infra.persistence.mapper.MaterialLotMapper;
 import kr.co.aim.infra.persistence.springdatajpa.MaterialLotJpaRepository;
@@ -25,6 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import static kr.co.aim.infra.persistence.entity.QMaterialClassDefEntity.materialClassDefEntity;
+import static kr.co.aim.infra.persistence.entity.QMaterialDefEntity.materialDefEntity;
 import static kr.co.aim.infra.persistence.entity.QMaterialLotEntity.materialLotEntity;
 
 /**
@@ -62,6 +66,45 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
     }
 
     @Override
+    public Optional<MaterialLotResponse> findByIdWithDefAndClass(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        Tuple tuple = queryFactory
+                .select(
+                        materialLotEntity,
+                        materialDefEntity.materialDefName,
+                        materialClassDefEntity.materialClassDefName,
+                        materialDefEntity.unit,
+                        materialDefEntity.description
+                )
+                .from(materialLotEntity)
+                .leftJoin(materialDefEntity)
+                .on(materialLotEntity.materialDefId.eq(materialDefEntity.id))
+                .leftJoin(materialClassDefEntity)
+                .on(materialDefEntity.materialClassId.eq(materialClassDefEntity.id))
+                .where(materialLotEntity.id.eq(id))
+                .fetchOne();
+
+        if (tuple == null) {
+            return Optional.empty();
+        }
+        MaterialLotEntity entity = tuple.get(materialLotEntity);
+        if (entity == null) {
+            return Optional.empty();
+        }
+        MaterialLot domain = materialLotMapper.toDomain(entity);
+        String materialDefName = tuple.get(materialDefEntity.materialDefName);
+        String materialClassDefName = tuple.get(materialClassDefEntity.materialClassDefName);
+        String unit = tuple.get(materialDefEntity.unit);
+        String description = tuple.get(materialDefEntity.description);
+
+        return Optional.ofNullable(
+                MaterialLotResponse.fromDomain(domain, materialDefName, materialClassDefName, unit, description)
+        );
+    }
+
+    @Override
     public Optional<MaterialLot> findByMaterialLotId(String materialLotId) {
         if (!StringUtils.hasText(materialLotId)) {
             return Optional.empty();
@@ -91,20 +134,21 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
     }
 
     @Override
-    public Page<MaterialLot> findMaterialLotsWithConditions(MaterialLotSearchCondition condition, Pageable pageable) {
-        JPAQuery<MaterialLotEntity> query = queryFactory
-                .select(materialLotEntity)
+    public Page<MaterialLotResponse> findMaterialLotsWithConditions(MaterialLotSearchCondition condition, Pageable pageable) {
+        JPAQuery<Tuple> query = queryFactory
+                .select(
+                        materialLotEntity,
+                        materialDefEntity.materialDefName,
+                        materialClassDefEntity.materialClassDefName,
+                        materialDefEntity.unit,
+                        materialDefEntity.description
+                )
                 .from(materialLotEntity)
-                .where(
-                        materialLotIdContains(condition.getMaterialLotId()),
-                        materialDefIdEq(condition.getMaterialDefId()),
-                        parentMaterialLotIdEq(condition.getParentMaterialLotId()),
-                        carrierNameContains(condition.getCarrierName()),
-                        quantityEq(condition.getQuantity()),
-                        stateContains(condition.getState()),
-                        eventNameContains(condition.getEventName()),
-                        eventUserContains(condition.getEventUser())
-                );
+                .leftJoin(materialDefEntity)
+                .on(materialLotEntity.materialDefId.eq(materialDefEntity.id))
+                .leftJoin(materialClassDefEntity)
+                .on(materialDefEntity.materialClassId.eq(materialClassDefEntity.id))
+                .where(createSearchPredicates(condition));
 
         query.orderBy(getOrderSpecifiers(pageable.getSort()));
 
@@ -113,12 +157,23 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
             query.limit(pageable.getPageSize());
         }
 
-        List<MaterialLotEntity> content = query.fetch();
-        List<MaterialLot> converted = new ArrayList<>();
-        for (MaterialLotEntity entity : content) {
+        List<Tuple> content = query.fetch();
+        List<MaterialLotResponse> converted = new ArrayList<>();
+        for (Tuple tuple : content) {
+            MaterialLotEntity entity = tuple.get(materialLotEntity);
             if (entity != null) {
                 MaterialLot domain = materialLotMapper.toDomain(entity);
-                converted.add(domain);
+                String materialDefName = tuple.get(materialDefEntity.materialDefName);
+                String materialClassDefName = tuple.get(materialClassDefEntity.materialClassDefName);
+                String unit = tuple.get(materialDefEntity.unit);
+                String description = tuple.get(materialDefEntity.description);
+
+                MaterialLotResponse response = MaterialLotResponse.fromDomain(
+                        domain, materialDefName, materialClassDefName, unit, description
+                );
+                if (response != null) {
+                    converted.add(response);
+                }
             }
         }
 
@@ -127,16 +182,11 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
             Long count = queryFactory
                     .select(materialLotEntity.count())
                     .from(materialLotEntity)
-                    .where(
-                            materialLotIdContains(condition.getMaterialLotId()),
-                            materialDefIdEq(condition.getMaterialDefId()),
-                            parentMaterialLotIdEq(condition.getParentMaterialLotId()),
-                            carrierNameContains(condition.getCarrierName()),
-                            quantityEq(condition.getQuantity()),
-                            stateContains(condition.getState()),
-                            eventNameContains(condition.getEventName()),
-                            eventUserContains(condition.getEventUser())
-                    )
+                    .leftJoin(materialDefEntity)
+                    .on(materialLotEntity.materialDefId.eq(materialDefEntity.id))
+                    .leftJoin(materialClassDefEntity)
+                    .on(materialDefEntity.materialClassId.eq(materialClassDefEntity.id))
+                    .where(createSearchPredicates(condition))
                     .fetchOne();
 
             total = (count != null) ? count.longValue() : 0L;
@@ -165,12 +215,48 @@ public class MaterialLotRepositoryImpl implements MaterialLotRepository {
         return orders.toArray(new OrderSpecifier[0]);
     }
 
+    private BooleanExpression[] createSearchPredicates(MaterialLotSearchCondition condition) {
+        if (condition == null) {
+            return new BooleanExpression[0];
+        }
+        return new BooleanExpression[] {
+                materialLotIdContains(condition.getMaterialLotId()),
+                materialDefIdEq(condition.getMaterialDefId()),
+                materialDefNameContains(condition.getMaterialDefName()),
+                materialClassDefNameContains(condition.getMaterialClassDefName()),
+                unitContains(condition.getUnit()),
+                descriptionContains(condition.getDescription()),
+                parentMaterialLotIdEq(condition.getParentMaterialLotId()),
+                carrierNameContains(condition.getCarrierName()),
+                quantityEq(condition.getQuantity()),
+                stateContains(condition.getState()),
+                eventNameContains(condition.getEventName()),
+                eventUserContains(condition.getEventUser())
+        };
+    }
+
     private BooleanExpression materialLotIdContains(String materialLotId) {
         return StringUtils.hasText(materialLotId) ? materialLotEntity.materialLotId.contains(materialLotId) : null;
     }
 
     private BooleanExpression materialDefIdEq(Long materialDefId) {
         return materialDefId != null ? materialLotEntity.materialDefId.eq(materialDefId) : null;
+    }
+
+    private BooleanExpression materialDefNameContains(String materialDefName) {
+        return StringUtils.hasText(materialDefName) ? materialDefEntity.materialDefName.contains(materialDefName) : null;
+    }
+
+    private BooleanExpression materialClassDefNameContains(String materialClassDefName) {
+        return StringUtils.hasText(materialClassDefName) ? materialClassDefEntity.materialClassDefName.contains(materialClassDefName) : null;
+    }
+
+    private BooleanExpression unitContains(String unit) {
+        return StringUtils.hasText(unit) ? materialDefEntity.unit.contains(unit) : null;
+    }
+
+    private BooleanExpression descriptionContains(String description) {
+        return StringUtils.hasText(description) ? materialDefEntity.description.contains(description) : null;
     }
 
     private BooleanExpression parentMaterialLotIdEq(Long parentMaterialLotId) {
