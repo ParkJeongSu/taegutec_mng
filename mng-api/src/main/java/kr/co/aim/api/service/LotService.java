@@ -65,6 +65,15 @@ public class LotService {
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
+    public LotResponse findLotResponseById(Long id) {
+        Optional<LotResponse> optional = lotRepository.findLotResponseById(id);
+        if (optional.isEmpty()) {
+            throw new IllegalArgumentException("해당 Lot Carrier Mapping 정보가 존재하지 않습니다. ID: " + id);
+        }
+        return optional.get();
+    }
+
+    @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<LotResponse> findLotWithConditions(LotSearchCondition condition, Pageable pageable) {
         return lotRepository.findLotWithConditions(condition, pageable);
     }

@@ -62,6 +62,32 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
+    public Optional<LotResponse> findLotResponseById(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        Tuple tuple = queryFactory
+                .select(lotEntity, carrierEntity)
+                .from(lotEntity)
+                .leftJoin(carrierEntity)
+                .on(lotEntity.carrierName.eq(carrierEntity.carrierName))
+                .where(lotEntity.id.eq(id))
+                .fetchOne();
+
+        if (tuple == null) {
+            return Optional.empty();
+        }
+        LotEntity lot = tuple.get(lotEntity);
+        if (lot == null) {
+            return Optional.empty();
+        }
+        CarrierEntity carrier = tuple.get(carrierEntity);
+        Lot lotDomain = mapper.toDomain(lot);
+        Carrier carrierDomain = (carrier != null) ? carrierMapper.toDomain(carrier) : null;
+        return Optional.ofNullable(LotResponse.fromLotAndCarrier(lotDomain, carrierDomain));
+    }
+
+    @Override
     public List<Lot> findByLotName(String lotName) {
         return jpaRepository.findByLotName(lotName).stream()
                 .map(mapper::toDomain)

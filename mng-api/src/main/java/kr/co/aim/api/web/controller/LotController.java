@@ -62,7 +62,7 @@ public class LotController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Lot 상세 조회")
+    @Operation(summary = "Lot 상세 조회", description = "Lot의 carrierName 기준으로 Carrier 정보가 LEFT JOIN된 단건 상세 정보를 조회합니다.")
     @GetMapping("/{id}")
     public ResponseEntity<?> getLot(@PathVariable("id") String id) {
         Long longId;
@@ -71,7 +71,7 @@ public class LotController {
         } catch (NumberFormatException e) {
             return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
         }
-        Lot result = lotService.findById(longId);
+        LotResponse result = lotService.findLotResponseById(longId);
         return ResponseEntity.ok(new PageImpl<>(Collections.singletonList(result), PageRequest.of(0, 1), 1));
     }
 

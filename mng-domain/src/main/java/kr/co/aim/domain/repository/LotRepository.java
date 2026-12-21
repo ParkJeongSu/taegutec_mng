@@ -15,6 +15,7 @@ import java.util.Optional;
 public interface LotRepository {
     List<Lot> findAll();
     Optional<Lot> findById(Long id);
+    Optional<LotResponse> findLotResponseById(Long id);
     List<Lot> findByLotName(String lotName);
     List<Lot> findByLotNameAndProductionStatusNot(String lotName, String productionStatus);
     Optional<Lot> findByLotNameAndCarrierName(String lotName,String carrierName);
