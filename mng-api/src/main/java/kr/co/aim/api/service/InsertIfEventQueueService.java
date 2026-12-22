@@ -2449,6 +2449,10 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                 transportOrder = transportOrders.get(0);
             }
 
+            if(StringUtils.equals(TransportOrderStatus.CLOSED.getValue(),transportOrder.getTransportStatus())){
+                throw new RuntimeException("already reported");
+            }
+
             if(StringUtils.equals(TransportOrderType.OUTBOUND.getValue(), transportOrder.getTransportType())){
                 eventType = GALTransportStatus.ARRIVED_AT_WORK_STATION.name();
                 transactionCode = GALTransportStatus.ARRIVED_AT_WORK_STATION.getValue();
@@ -2509,6 +2513,16 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                         .actualWorkStationId(actualWorkStationId)
                         .build();
                 ifEventQueueDtoList.add(dto2);
+
+                TransportOrderStatusChangeCommand completedCommand =
+                        TransportOrderStatusChangeCommand
+                                .builder()
+                                .transactionInfo(tx)
+                                .build();
+                transportOrder.closed(completedCommand);
+                transportOrder = transportOrderRepository.save(transportOrder);
+                TransportOrderHistoryEntity transportOrderHistoryEntity = transportOrderMapper.toHistoryEntity(transportOrder);
+                historyService.saveHistory(transportOrderHistoryEntity);
             }
         }
         else if(StringUtils.equals(DetailPortType.HORSESHOE_INBOUND.getValue(), portDef.getDetailPortType())){
@@ -2540,6 +2554,10 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
                     throw new RuntimeException("Not Exists TransportOrder");
                 }
                 transportOrder = transportOrders.get(0);
+            }
+
+            if(StringUtils.equals(TransportOrderStatus.CLOSED.getValue(),transportOrder.getTransportStatus())){
+                throw new RuntimeException("already reported");
             }
 
             if(StringUtils.equals(TransportOrderType.OUTBOUND.getValue(), transportOrder.getTransportType())){

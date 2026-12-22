@@ -9,13 +9,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @Slf4j
@@ -55,11 +58,32 @@ public class InsertTransportOrderScheduler {
             return;
         }
 
+        // 이번 주기에서 이미 처리(발송)된 캐리어 목록
+        Set<String> processedCarriers = new HashSet<>();
+
         // 2. 단일 루프 순차 처리
         for (TransportOrder transportOrder : transportOrders) {
+            String carrierName = transportOrder.getCarrierName();
+
+            // 동일 캐리어가 이번 배치에서 이미 처리된 경우 -> 중복 건으로 REJECTED 처리 후 스킵
+            if (StringUtils.isNotBlank(carrierName) && processedCarriers.contains(carrierName)) {
+                try {
+                    transportOrderDispatcherService.rejectDuplicateOrder(transportOrder.getId());
+                } catch (Exception e) {
+                    log.error("❌ [중복 거절 실패] OrderId={}, CarrierName={}, 원인={}",
+                            transportOrder.getTransportOrderId(), carrierName, e.getMessage(), e);
+                }
+                continue;
+            }
+
             try {
                 transportOrderDispatcherService.processAndSendOrder(transportOrder.getId());
                 log.info("TransportOrder WCS 발송 성공 : OrderId={}", transportOrder.getTransportOrderId());
+
+                // 발송 성공 시 처리된 캐리어 목록에 추가
+                if (StringUtils.isNotBlank(carrierName)) {
+                    processedCarriers.add(carrierName);
+                }
 
                 try {
                     Thread.sleep(10L);

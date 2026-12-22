@@ -42,6 +42,32 @@ public class TransportOrderDispatcherService {
     private final TransportOrderMapper transportOrderMapper;
     private final JsonUtils jsonUtils;
 
+    // 동일 배치 내 중복 캐리어 오더 REJECTED 처리 (독립 트랜잭션)
+    @Transactional(value = "mssqlTransactionManager", propagation = Propagation.REQUIRES_NEW)
+    public void rejectDuplicateOrder(Long transportOrderPk) {
+        TransportOrder transportOrder = transportOrderRepository.findWithLockById(transportOrderPk)
+                .orElseThrow(() -> new IllegalArgumentException("TransportOrder 없음: " + transportOrderPk));
+
+        if (!StringUtils.equals(transportOrder.getTransportStatus(), TransportOrderStatus.CREATED.getValue())) {
+            return;
+        }
+
+        // 상태 변경 (REJECTED)
+        transportOrder.setTransportStatus(TransportOrderStatus.REJECTED.getValue());
+        transportOrder.setErrorText("Duplicate carrier order");
+        transportOrderRepository.save(transportOrder);
+
+        // 이력 저장
+        TransportOrderHistoryEntity historyEntity = transportOrderMapper.toHistoryEntity(transportOrder);
+        historyService.saveHistory(historyEntity);
+
+        // TODO: 추후 중복 오더(order2)에 대한 추가 로직(ERP 회신 등) 구현 위치
+        log.warn("⚠️ [중복 캐리어 REJECTED] OrderId={}, CarrierName={}, TransportType={}",
+                transportOrder.getTransportOrderId(),
+                transportOrder.getCarrierName(),
+                transportOrder.getTransportType());
+    }
+
     // 1건 단위로 완전히 독립된 트랜잭션 보장
     @Transactional(value = "mssqlTransactionManager", propagation = Propagation.REQUIRES_NEW)
     public void processAndSendOrder(Long transportOrderPk) {
