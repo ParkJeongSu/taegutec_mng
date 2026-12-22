@@ -32,6 +32,9 @@ public class ProductionOrderResponse {
     @Schema(description = "LOT명", example = "LOT-001")
     private String lotName;
 
+    @Schema(description = "LOT 그룹명", example = "LOT_GRP_01")
+    private String lotGroupName;
+
     @Schema(description = "설명", example = "Production order description")
     private String description;
 
@@ -168,6 +171,7 @@ public class ProductionOrderResponse {
                 .orderId(order.getOrderId())
                 .orderLineNumber(order.getOrderLineNumber())
                 .lotName(order.getLotName())
+                .lotGroupName(order.getLotGroupName())
                 .description(order.getDescription())
                 .itemName(order.getItemName())
                 .recipeName(order.getRecipeName())

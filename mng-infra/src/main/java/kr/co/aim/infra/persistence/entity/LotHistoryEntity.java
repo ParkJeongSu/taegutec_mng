@@ -35,6 +35,9 @@ public class LotHistoryEntity implements IBaseHistoryEntity {
     @Column(name = "LOT_GROUP_ID")
     private Long lotGroupId;
 
+    @Column(name = "LOT_GROUP_NAME", length = 40)
+    private String lotGroupName;
+
     @Column(name = "ORDER_ID")
     private String orderId;
 

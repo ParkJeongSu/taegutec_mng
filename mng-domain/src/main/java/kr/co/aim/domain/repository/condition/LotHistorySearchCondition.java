@@ -17,6 +17,7 @@ public class LotHistorySearchCondition {
     private String carrierName;
     private String productDefName;
     private Long lotGroupId;
+    private String lotGroupName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;

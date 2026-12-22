@@ -20,6 +20,9 @@ public class ProductionOrderUpdateRequestDto {
 
     private String id;
     private String lotName;
+
+    @Schema(description = "LOT 그룹명", example = "LOT_GRP_01")
+    private String lotGroupName;
     private String description;
     private String itemName;
     private String recipeName;

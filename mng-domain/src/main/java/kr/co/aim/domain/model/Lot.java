@@ -26,6 +26,7 @@ public class Lot implements HasTransactionInfo {
     private String carrierName;
     private String productDefName;
     private Long lotGroupId;
+    private String lotGroupName;
     private String orderId;
     private String orderLineNumber;
     private Long productionOrderId;
@@ -62,6 +63,7 @@ public class Lot implements HasTransactionInfo {
                 .carrierName(command.getCarrierName())
                 .productDefName(command.getProductDefName())
                 .lotGroupId(command.getLotGroupId())
+                .lotGroupName(command.getLotGroupName())
                 .orderId(command.getOrderId())
                 .orderLineNumber(command.getOrderLineNumber())
                 .productionOrderId(command.getProductionOrderId())
@@ -176,6 +178,7 @@ public class Lot implements HasTransactionInfo {
                     .carrierName(command.getCarrierName())
                     .productDefName(getProductDefName())
                     .lotGroupId(getLotGroupId())
+                    .lotGroupName(getLotGroupName())
                     .createTime(getCreateTime())
                     .dueDate(getDueDate())
                     .orderId(getOrderId())
@@ -218,6 +221,7 @@ public class Lot implements HasTransactionInfo {
         if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
         if (command.getProductDefName() != null) setProductDefName(command.getProductDefName());
         if (command.getLotGroupId() != null) setLotGroupId(command.getLotGroupId());
+        if (command.getLotGroupName() != null) setLotGroupName(command.getLotGroupName());
         if (command.getOrderId() != null) setOrderId(command.getOrderId());
         if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
         if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());

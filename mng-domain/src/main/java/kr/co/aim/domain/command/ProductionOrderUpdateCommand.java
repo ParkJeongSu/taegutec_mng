@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class ProductionOrderUpdateCommand {
     private final TransactionInfo transactionInfo;
     private final String lotName;
+    private final String lotGroupName;
     private final String description;
     private final String itemName;
     private final String recipeName;

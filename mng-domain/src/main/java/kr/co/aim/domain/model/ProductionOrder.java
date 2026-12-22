@@ -27,6 +27,7 @@ public class ProductionOrder implements HasTransactionInfo {
     private String orderId;
     private String orderLineNumber;
     private String lotName;
+    private String lotGroupName;
     private String description;
     private String itemName;
     private String recipeName;
@@ -68,6 +69,7 @@ public class ProductionOrder implements HasTransactionInfo {
                 .orderId(command.getOrderId())
                 .orderLineNumber(command.getOrderLineNumber())
                 .lotName(command.getLotName())
+                .lotGroupName(command.getLotGroupName())
                 .description(command.getDescription())
                 .itemName(command.getItemName())
                 .recipeName(command.getRecipeName())
@@ -162,6 +164,7 @@ public class ProductionOrder implements HasTransactionInfo {
 
     public ProductionOrder update(ProductionOrderUpdateCommand command) {
         if (command.getLotName() != null) setLotName(command.getLotName());
+        if (command.getLotGroupName() != null) setLotGroupName(command.getLotGroupName());
         if (command.getDescription() != null) setDescription(command.getDescription());
         if (command.getItemName() != null) setItemName(command.getItemName());
         if (command.getRecipeName() != null) setRecipeName(command.getRecipeName());

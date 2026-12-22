@@ -33,6 +33,9 @@ public class ProductionOrderHistoryEntity implements IBaseHistoryEntity {
     @Column(name = "LOT_NAME")
     private String lotName;
 
+    @Column(name = "LOT_GROUP_NAME", length = 40)
+    private String lotGroupName;
+
     @Column(name = "DESCRIPTION")
     private String description;
 

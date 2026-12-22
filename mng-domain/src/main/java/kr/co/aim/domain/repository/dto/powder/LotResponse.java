@@ -36,6 +36,9 @@ public class LotResponse {
     @Schema(description = "LOT 그룹 ID (TSID 문자열)", example = "877810665130787300")
     private String lotGroupId;
 
+    @Schema(description = "LOT 그룹명", example = "LOT_GRP_01")
+    private String lotGroupName;
+
     @Schema(description = "오더 ID", example = "ORD-2026-0001")
     private String orderId;
 
@@ -206,6 +209,7 @@ public class LotResponse {
                 .carrierName(lot.getCarrierName())
                 .productDefName(lot.getProductDefName())
                 .lotGroupId(lot.getLotGroupId() != null ? String.valueOf(lot.getLotGroupId()) : null)
+                .lotGroupName(lot.getLotGroupName())
                 .orderId(lot.getOrderId())
                 .orderLineNumber(lot.getOrderLineNumber())
                 .productionOrderId(lot.getProductionOrderId() != null ? String.valueOf(lot.getProductionOrderId()) : null)

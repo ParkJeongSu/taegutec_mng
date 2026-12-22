@@ -14,6 +14,7 @@ public class ProductionOrderHistorySearchCondition {
     private String orderId;
     private String orderLineNumber;
     private String lotName;
+    private String lotGroupName;
     private String description;
     private String itemName;
     private String recipeName;

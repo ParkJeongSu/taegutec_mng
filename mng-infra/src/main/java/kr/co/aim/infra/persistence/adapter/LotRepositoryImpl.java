@@ -255,6 +255,7 @@ public class LotRepositoryImpl implements LotRepository {
                 carrierNameContains(condition.getCarrierName()),
                 productDefNameContains(condition.getProductDefName()),
                 lotGroupIdEq(condition.getLotGroupId()),
+                lotGroupNameContains(condition.getLotGroupName()),
                 orderIdContains(condition.getOrderId()),
                 orderLineNumberContains(condition.getOrderLineNumber()),
                 productionOrderIdEq(condition.getProductionOrderId()),
@@ -304,6 +305,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression lotGroupIdEq(Long lotGroupId) {
         return lotGroupId != null ? lotEntity.lotGroupId.eq(lotGroupId) : null;
+    }
+
+    private BooleanExpression lotGroupNameContains(String lotGroupName) {
+        return StringUtils.hasText(lotGroupName) ? lotEntity.lotGroupName.contains(lotGroupName) : null;
     }
 
     private BooleanExpression orderIdContains(String orderId) {
@@ -514,6 +519,7 @@ public class LotRepositoryImpl implements LotRepository {
                 historyCarrierNameContains(condition.getCarrierName()),
                 historyProductDefNameContains(condition.getProductDefName()),
                 historyLotGroupIdEq(condition.getLotGroupId()),
+                historyLotGroupNameContains(condition.getLotGroupName()),
                 historyOrderIdContains(condition.getOrderId()),
                 historyOrderLineNumberContains(condition.getOrderLineNumber()),
                 historyProductionOrderIdEq(condition.getProductionOrderId()),
@@ -564,6 +570,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression historyLotGroupIdEq(Long lotGroupId) {
         return lotGroupId != null ? lotHistoryEntity.lotGroupId.eq(lotGroupId) : null;
+    }
+
+    private BooleanExpression historyLotGroupNameContains(String lotGroupName) {
+        return StringUtils.hasText(lotGroupName) ? lotHistoryEntity.lotGroupName.contains(lotGroupName) : null;
     }
 
     private BooleanExpression historyOrderIdContains(String orderId) {

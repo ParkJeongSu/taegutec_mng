@@ -359,6 +359,7 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
                         orderIdContains(condition.getOrderId()),
                         orderLineNumberContains(condition.getOrderLineNumber()),
                         lotNameContains(condition.getLotName()),
+                        lotGroupNameContains(condition.getLotGroupName()),
                         descriptionContains(condition.getDescription()),
                         itemNameContains(condition.getItemName()),
                         recipeNameContains(condition.getRecipeName()),
@@ -430,6 +431,7 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
                             orderIdContains(condition.getOrderId()),
                             orderLineNumberContains(condition.getOrderLineNumber()),
                             lotNameContains(condition.getLotName()),
+                            lotGroupNameContains(condition.getLotGroupName()),
                             descriptionContains(condition.getDescription()),
                             itemNameContains(condition.getItemName()),
                             recipeNameContains(condition.getRecipeName()),
@@ -476,6 +478,7 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
                         historyOrderIdContains(condition.getOrderId()),
                         historyOrderLineNumberContains(condition.getOrderLineNumber()),
                         historyLotNameContains(condition.getLotName()),
+                        historyLotGroupNameContains(condition.getLotGroupName()),
                         historyDescriptionContains(condition.getDescription()),
                         historyItemNameContains(condition.getItemName()),
                         historyRecipeNameContains(condition.getRecipeName()),
@@ -524,6 +527,7 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
                             historyOrderIdContains(condition.getOrderId()),
                             historyOrderLineNumberContains(condition.getOrderLineNumber()),
                             historyLotNameContains(condition.getLotName()),
+                            historyLotGroupNameContains(condition.getLotGroupName()),
                             historyDescriptionContains(condition.getDescription()),
                             historyItemNameContains(condition.getItemName()),
                             historyRecipeNameContains(condition.getRecipeName()),
@@ -672,6 +676,10 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
         return StringUtils.hasText(lotName) ? productionOrderEntity.lotName.contains(lotName) : null;
     }
 
+    private BooleanExpression lotGroupNameContains(String lotGroupName) {
+        return StringUtils.hasText(lotGroupName) ? productionOrderEntity.lotGroupName.contains(lotGroupName) : null;
+    }
+
     private BooleanExpression descriptionContains(String description) {
         return StringUtils.hasText(description) ? productionOrderEntity.description.contains(description) : null;
     }
@@ -796,6 +804,10 @@ public class ProductionOrderRepositoryImpl implements ProductionOrderRepository 
 
     private BooleanExpression historyLotNameContains(String lotName) {
         return StringUtils.hasText(lotName) ? productionOrderHistoryEntity.lotName.contains(lotName) : null;
+    }
+
+    private BooleanExpression historyLotGroupNameContains(String lotGroupName) {
+        return StringUtils.hasText(lotGroupName) ? productionOrderHistoryEntity.lotGroupName.contains(lotGroupName) : null;
     }
 
     private BooleanExpression historyDescriptionContains(String description) {

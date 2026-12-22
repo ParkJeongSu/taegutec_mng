@@ -26,6 +26,9 @@ public class LotUpdateRequestDto {
 
     @Schema(description = "LOT 그룹 ID (TSID 문자열)", example = "877810665130787300")
     private String lotGroupId;
+
+    @Schema(description = "LOT 그룹명", example = "LOT_GRP_01")
+    private String lotGroupName;
     private String orderId;
     private String orderLineNumber;
     private String productionOrderId;

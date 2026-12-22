@@ -18,6 +18,7 @@ public class LotCreateCommand {
     private final String carrierName;
     private final String productDefName;
     private final Long lotGroupId;
+    private final String lotGroupName;
     private final String orderId;
     private final String orderLineNumber;
     private final Long productionOrderId;
