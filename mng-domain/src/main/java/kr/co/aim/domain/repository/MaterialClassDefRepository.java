@@ -2,6 +2,7 @@ package kr.co.aim.domain.repository;
 
 import kr.co.aim.domain.model.MaterialClassDef;
 import kr.co.aim.domain.repository.condition.MaterialClassDefSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialClassDefResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -24,7 +25,7 @@ public interface MaterialClassDefRepository {
 
     void deleteAllByIdInBatch(List<Long> ids);
 
-    Page<MaterialClassDef> findMaterialClassDefsWithConditions(MaterialClassDefSearchCondition condition, Pageable pageable);
+    Page<MaterialClassDefResponse> findMaterialClassDefsWithConditions(MaterialClassDefSearchCondition condition, Pageable pageable);
 
     List<MaterialClassDef> findAllById(List<Long> ids);
 }

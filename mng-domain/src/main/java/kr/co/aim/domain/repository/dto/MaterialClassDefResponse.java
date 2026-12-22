@@ -1,4 +1,4 @@
-package kr.co.aim.api.dto;
+package kr.co.aim.domain.repository.dto;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
@@ -34,6 +34,9 @@ public class MaterialClassDefResponse {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long parentClassId;
 
+    @Schema(description = "상위 자재 분류 정의명", example = "POWDER_RAW")
+    private String parentMaterialClassDefName;
+
     @Schema(description = "분류 레벨", example = "1")
     private Integer classLevel;
 
@@ -68,5 +71,13 @@ public class MaterialClassDefResponse {
                 .eventUser(domain.getEventUser())
                 .eventComment(domain.getEventComment())
                 .build();
+    }
+
+    public static MaterialClassDefResponse fromDomain(MaterialClassDef domain, String parentMaterialClassDefName) {
+        MaterialClassDefResponse response = fromDomain(domain);
+        if (response != null) {
+            response.setParentMaterialClassDefName(parentMaterialClassDefName);
+        }
+        return response;
     }
 }

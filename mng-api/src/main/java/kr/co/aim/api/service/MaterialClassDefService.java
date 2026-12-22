@@ -2,8 +2,8 @@ package kr.co.aim.api.service;
 
 import kr.co.aim.common.enums.EventName;
 import kr.co.aim.domain.repository.dto.MaterialClassDefDeleteRequestDto;
+import kr.co.aim.domain.repository.dto.MaterialClassDefResponse;
 import kr.co.aim.api.dto.MaterialClassDefCreateRequestDto;
-import kr.co.aim.api.dto.MaterialClassDefResponse;
 import kr.co.aim.api.dto.MaterialClassDefUpdateRequestDto;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.MaterialClassDefCreateCommand;
@@ -40,12 +40,7 @@ public class MaterialClassDefService {
      */
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<MaterialClassDefResponse> findMaterialClassDefs(MaterialClassDefSearchCondition condition, Pageable pageable) {
-        Page<MaterialClassDef> pageResult = materialClassDefRepository.findMaterialClassDefsWithConditions(condition, pageable);
-        List<MaterialClassDefResponse> content = new ArrayList<>();
-        for (MaterialClassDef materialClassDef : pageResult.getContent()) {
-            content.add(MaterialClassDefResponse.fromDomain(materialClassDef));
-        }
-        return new PageImpl<>(content, pageable, pageResult.getTotalElements());
+        return materialClassDefRepository.findMaterialClassDefsWithConditions(condition, pageable);
     }
 
     /**

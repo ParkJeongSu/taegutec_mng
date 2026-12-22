@@ -1,5 +1,6 @@
 package kr.co.aim.infra.persistence.adapter;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -9,7 +10,9 @@ import com.querydsl.jpa.impl.JPAQueryFactory;
 import kr.co.aim.domain.model.MaterialClassDef;
 import kr.co.aim.domain.repository.MaterialClassDefRepository;
 import kr.co.aim.domain.repository.condition.MaterialClassDefSearchCondition;
+import kr.co.aim.domain.repository.dto.MaterialClassDefResponse;
 import kr.co.aim.infra.persistence.entity.MaterialClassDefEntity;
+import kr.co.aim.infra.persistence.entity.QMaterialClassDefEntity;
 import kr.co.aim.infra.persistence.mapper.MaterialClassDefMapper;
 import kr.co.aim.infra.persistence.springdatajpa.MaterialClassDefJpaRepository;
 import lombok.RequiredArgsConstructor;
@@ -100,10 +103,14 @@ public class MaterialClassDefRepositoryImpl implements MaterialClassDefRepositor
     }
 
     @Override
-    public Page<MaterialClassDef> findMaterialClassDefsWithConditions(MaterialClassDefSearchCondition condition, Pageable pageable) {
-        JPAQuery<MaterialClassDefEntity> query = queryFactory
-                .select(materialClassDefEntity)
+    public Page<MaterialClassDefResponse> findMaterialClassDefsWithConditions(MaterialClassDefSearchCondition condition, Pageable pageable) {
+        QMaterialClassDefEntity parent = new QMaterialClassDefEntity("parentMaterialClassDef");
+
+        JPAQuery<Tuple> query = queryFactory
+                .select(materialClassDefEntity, parent.materialClassDefName)
                 .from(materialClassDefEntity)
+                .leftJoin(parent)
+                .on(materialClassDefEntity.parentClassId.eq(parent.id))
                 .where(
                         materialClassDefNameContains(condition.getMaterialClassDefName()),
                         materialClassTypeContains(condition.getMaterialClassType()),
@@ -114,19 +121,24 @@ public class MaterialClassDefRepositoryImpl implements MaterialClassDefRepositor
                         eventUserContains(condition.getEventUser())
                 );
 
-        query.orderBy(getOrderSpecifiers(pageable.getSort()));
+        query.orderBy(getOrderSpecifiers(pageable.getSort(), parent));
 
         if (pageable.isPaged()) {
             query.offset(pageable.getOffset());
             query.limit(pageable.getPageSize());
         }
 
-        List<MaterialClassDefEntity> content = query.fetch();
-        List<MaterialClassDef> converted = new ArrayList<>();
-        for (MaterialClassDefEntity entity : content) {
+        List<Tuple> content = query.fetch();
+        List<MaterialClassDefResponse> converted = new ArrayList<>();
+        for (Tuple tuple : content) {
+            MaterialClassDefEntity entity = tuple.get(materialClassDefEntity);
             if (entity != null) {
                 MaterialClassDef domain = materialClassDefMapper.toDomain(entity);
-                converted.add(domain);
+                String parentMaterialClassDefName = tuple.get(parent.materialClassDefName);
+                MaterialClassDefResponse response = MaterialClassDefResponse.fromDomain(domain, parentMaterialClassDefName);
+                if (response != null) {
+                    converted.add(response);
+                }
             }
         }
 
@@ -154,14 +166,18 @@ public class MaterialClassDefRepositoryImpl implements MaterialClassDefRepositor
         return new PageImpl<>(converted, pageable, total);
     }
 
-    private OrderSpecifier<?>[] getOrderSpecifiers(Sort sort) {
+    private OrderSpecifier<?>[] getOrderSpecifiers(Sort sort, QMaterialClassDefEntity parent) {
         List<OrderSpecifier> orders = new ArrayList<>();
 
         if (sort != null && sort.isSorted()) {
             for (Sort.Order order : sort) {
                 Order direction = order.isAscending() ? Order.ASC : Order.DESC;
-                PathBuilder pathBuilder = new PathBuilder<>(materialClassDefEntity.getType(), materialClassDefEntity.getMetadata());
-                orders.add(new OrderSpecifier(direction, pathBuilder.get(order.getProperty())));
+                if ("parentMaterialClassDefName".equals(order.getProperty())) {
+                    orders.add(new OrderSpecifier(direction, parent.materialClassDefName));
+                } else {
+                    PathBuilder pathBuilder = new PathBuilder<>(materialClassDefEntity.getType(), materialClassDefEntity.getMetadata());
+                    orders.add(new OrderSpecifier(direction, pathBuilder.get(order.getProperty())));
+                }
             }
         }
 
