@@ -587,7 +587,7 @@ public class ProductionOrderService {
         AllocatedCommand command =
                 AllocatedCommand
                         .builder()
-                        .orderId(productionOrder.getGalOrderId())
+                        .orderId(productionOrder.getOrderId())
                         .orderLineNumber(productionOrder.getOrderLineNumber())
                         .productionOrderId(productionOrder.getId())
                         .seq(seq)
@@ -689,7 +689,7 @@ public class ProductionOrderService {
 
             AllocatedCommand command = AllocatedCommand.builder()
                     .transactionInfo(tx)
-                    .orderId(productionOrder.getGalOrderId())
+                    .orderId(productionOrder.getOrderId())
                     .orderLineNumber(productionOrder.getOrderLineNumber())
                     .productionOrderId(productionOrder.getId())
                     .seq(seq)
