@@ -6,6 +6,8 @@ import kr.co.aim.api.dto.LotCreateRequestDto;
 import kr.co.aim.api.dto.LotDeassignCarrierRequestDto;
 import kr.co.aim.api.dto.LotHoldRequestDto;
 import kr.co.aim.api.dto.LotReleaseRequestDto;
+import kr.co.aim.api.dto.LotShipCancelRequestDto;
+import kr.co.aim.api.dto.LotShipRequestDto;
 import kr.co.aim.api.dto.LotUpdateRequestDto;
 import kr.co.aim.common.enums.CarrierCapaState;
 import kr.co.aim.common.enums.CarrierUseState;
@@ -424,5 +426,15 @@ public class LotService {
         lot = lotRepository.save(lot);
         LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
         historyService.saveHistory(historyEntity);
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void shipLots(LotShipRequestDto dto) {
+        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 일괄 출하 처리)
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void cancelShipLots(LotShipCancelRequestDto dto) {
+        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 일괄 출하 취소 처리)
     }
 }
