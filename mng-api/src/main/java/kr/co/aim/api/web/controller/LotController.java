@@ -14,6 +14,7 @@ import kr.co.aim.domain.repository.condition.LotHistorySearchCondition;
 import kr.co.aim.domain.repository.condition.LotSearchCondition;
 import kr.co.aim.domain.repository.dto.LotDeleteRequestDto;
 import kr.co.aim.domain.repository.dto.powder.LotResponse;
+import kr.co.aim.domain.model.Carrier;
 import kr.co.aim.domain.model.Lot;
 import kr.co.aim.domain.model.LotHistory;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,16 @@ public class LotController {
             @ParameterObject Pageable pageable
     ) {
         Page<LotResponse> result = lotService.findLotWithConditions(condition, pageable);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Lot 연결 Carrier 중복 제거 목록 조회", description = "Lot 검색 조건에 해당하는 Lot과 연결된 Carrier 목록을 중복 제거(DISTINCT)하여 조회합니다.")
+    @GetMapping("/carriers")
+    public ResponseEntity<Page<Carrier>> getDistinctCarriers(
+            LotSearchCondition condition,
+            @ParameterObject Pageable pageable
+    ) {
+        Page<Carrier> result = lotService.findDistinctCarriersByLotConditions(condition, pageable);
         return ResponseEntity.ok(result);
     }
 

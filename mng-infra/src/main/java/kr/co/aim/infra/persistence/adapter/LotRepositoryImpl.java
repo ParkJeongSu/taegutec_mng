@@ -219,6 +219,63 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
+    public Page<Carrier> findDistinctCarriersByLotConditions(LotSearchCondition condition, Pageable pageable) {
+        JPAQuery<CarrierEntity> query = queryFactory
+                .selectDistinct(carrierEntity)
+                .from(lotEntity)
+                .join(carrierEntity)
+                .on(lotEntity.carrierName.eq(carrierEntity.carrierName))
+                .where(createSearchPredicates(condition));
+
+        query.orderBy(getCarrierOrderSpecifiers(pageable.getSort()));
+
+        if (pageable.isPaged()) {
+            query.offset(pageable.getOffset());
+            query.limit(pageable.getPageSize());
+        }
+
+        List<CarrierEntity> content = query.fetch();
+        List<Carrier> converted = new ArrayList<>();
+        for (CarrierEntity entity : content) {
+            if (entity != null) {
+                converted.add(carrierMapper.toDomain(entity));
+            }
+        }
+
+        long total;
+        if (pageable.isPaged()) {
+            Long count = queryFactory
+                    .select(carrierEntity.id.countDistinct())
+                    .from(lotEntity)
+                    .join(carrierEntity)
+                    .on(lotEntity.carrierName.eq(carrierEntity.carrierName))
+                    .where(createSearchPredicates(condition))
+                    .fetchOne();
+
+            total = (count != null) ? count : 0L;
+        } else {
+            total = converted.size();
+        }
+
+        return new PageImpl<>(converted, pageable, total);
+    }
+
+    private OrderSpecifier<?>[] getCarrierOrderSpecifiers(Sort sort) {
+        List<OrderSpecifier> orders = new ArrayList<>();
+        if (sort != null && sort.isSorted()) {
+            for (Sort.Order order : sort) {
+                Order direction = order.isAscending() ? Order.ASC : Order.DESC;
+                PathBuilder pathBuilder = new PathBuilder<>(carrierEntity.getType(), carrierEntity.getMetadata());
+                orders.add(new OrderSpecifier(direction, pathBuilder.get(order.getProperty())));
+            }
+        }
+        if (orders.isEmpty()) {
+            orders.add(new OrderSpecifier(Order.DESC, carrierEntity.id));
+        }
+        return orders.toArray(new OrderSpecifier[0]);
+    }
+
+    @Override
     public List<Lot> findByOrderIdAndOrderLineNumberAndProductionStatusIn(String orderId, String orderLineNumber, List<String> productionStatus) {
         return jpaRepository.findByOrderIdAndOrderLineNumberAndProductionStatusIn(orderId,orderLineNumber,productionStatus).stream().map(mapper::toDomain).collect(Collectors.toList());
     }

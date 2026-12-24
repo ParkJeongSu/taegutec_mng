@@ -79,6 +79,11 @@ public class LotService {
     }
 
     @Transactional(value = "mssqlTransactionManager", readOnly = true)
+    public Page<Carrier> findDistinctCarriersByLotConditions(LotSearchCondition condition, Pageable pageable) {
+        return lotRepository.findDistinctCarriersByLotConditions(condition, pageable);
+    }
+
+    @Transactional(value = "mssqlTransactionManager", readOnly = true)
     public Page<LotHistory> findLotHistoryWithConditions(LotHistorySearchCondition condition, Pageable pageable) {
         return lotRepository.findLotHistoryWithConditions(condition, pageable);
     }
