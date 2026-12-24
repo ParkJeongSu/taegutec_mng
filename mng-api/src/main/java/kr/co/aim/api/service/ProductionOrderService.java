@@ -9,6 +9,8 @@ import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
 import kr.co.aim.api.dto.ProductionOrderHoldRequestDto;
 import kr.co.aim.api.dto.ProductionOrderLotAssignRequestDto;
 import kr.co.aim.api.dto.ProductionOrderLotDeassignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderLotEndRequestDto;
+import kr.co.aim.api.dto.ProductionOrderLotStartRequestDto;
 import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
@@ -906,5 +908,14 @@ public class ProductionOrderService {
         processJobService.processJobEnded(message);
     }
 
+    @Transactional(value = "mssqlTransactionManager")
+    public void startProductionOrderByLot(Long productionOrderId, ProductionOrderLotStartRequestDto dto) {
+        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 작업 시작 처리)
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public void endProductionOrderByLot(Long productionOrderId, ProductionOrderLotEndRequestDto dto) {
+        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 작업 완료 처리)
+    }
 
 }
