@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.List;
+
 @Getter
 @Setter
 @Builder
@@ -18,8 +20,8 @@ public class ProductionOrderLotDeassignRequestDto {
     @Schema(description = "대상 ProductionOrder ID (TSID 문자열)", example = "877810665130787535", requiredMode = Schema.RequiredMode.REQUIRED)
     private String productionOrderId;
 
-    @Schema(description = "할당 해제할 Lot 명", example = "LOT-001", requiredMode = Schema.RequiredMode.REQUIRED)
-    private String lotName;
+    @Schema(description = "할당 해제할 Lot 명 목록", example = "[\"LOT-001\", \"LOT-002\"]", requiredMode = Schema.RequiredMode.REQUIRED)
+    private List<String> lotNames;
 
     @Schema(description = "이벤트 이름", example = "LotDeassigned")
     private String eventName;

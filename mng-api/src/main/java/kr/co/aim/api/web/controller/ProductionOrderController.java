@@ -264,11 +264,14 @@ public class ProductionOrderController {
         return ResponseEntity.ok("SUCCESS");
     }
 
-    @Operation(summary = "Lot Assign", description = "Production Order에 Lot 직접 할당")
+    @Operation(summary = "Lot Assign", description = "Production Order에 Lot 목록 직접 할당")
     @PostMapping("/lot/assign")
     public ResponseEntity<String> assignLot(@RequestBody ProductionOrderLotAssignRequestDto dto) {
         if (dto == null || dto.getProductionOrderId() == null) {
             return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        if (dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
         }
         Long longProductionOrderId;
         try {
@@ -280,11 +283,14 @@ public class ProductionOrderController {
         return ResponseEntity.ok("SUCCESS");
     }
 
-    @Operation(summary = "Lot Deassign", description = "Production Order에서 Lot 직접 할당 해제")
+    @Operation(summary = "Lot Deassign", description = "Production Order에서 Lot 목록 직접 할당 해제")
     @PostMapping("/lot/deassign")
     public ResponseEntity<String> deassignLot(@RequestBody ProductionOrderLotDeassignRequestDto dto) {
         if (dto == null || dto.getProductionOrderId() == null) {
             return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        if (dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
         }
         Long longProductionOrderId;
         try {

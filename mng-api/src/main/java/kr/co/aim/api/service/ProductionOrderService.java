@@ -649,9 +649,12 @@ public class ProductionOrderService {
 
     @Transactional(value = "mssqlTransactionManager")
     public void assignLot(Long productionOrderId, ProductionOrderLotAssignRequestDto dto) {
+        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+            throw new RuntimeException("lotNames is empty");
+        }
         Long id = productionOrderId;
         if (id == null) {
-            if (dto == null || dto.getProductionOrderId() == null) {
+            if (dto.getProductionOrderId() == null) {
                 throw new RuntimeException("invalid productionOrderId");
             }
             try {
@@ -661,11 +664,10 @@ public class ProductionOrderService {
             }
         }
 
-        String lotName = (dto != null) ? dto.getLotName() : null;
-        Integer seq = (dto != null) ? dto.getSeq() : null;
-        String eventUser = (dto != null) ? dto.getEventUser() : null;
-        String eventComment = (dto != null) ? dto.getEventComment() : null;
-        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+        Integer seq = dto.getSeq();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
                 ? dto.getEventName().trim() : EventName.ASSIGN_ORDER.getValue();
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
@@ -675,32 +677,40 @@ public class ProductionOrderService {
         }
         ProductionOrder productionOrder = optionalProductionOrder.get();
 
-        List<Lot> lots = lotRepository.findByLotName(lotName);
-        if (lots == null || lots.isEmpty()) {
-            throw new RuntimeException("not Found Lot");
+        for (String lotName : dto.getLotNames()) {
+            if (lotName == null || lotName.trim().isEmpty()) {
+                continue;
+            }
+            List<Lot> lots = lotRepository.findByLotName(lotName.trim());
+            if (lots == null || lots.isEmpty()) {
+                throw new RuntimeException("not Found Lot: " + lotName);
+            }
+            Lot lot = lots.get(0);
+
+            AllocatedCommand command = AllocatedCommand.builder()
+                    .transactionInfo(tx)
+                    .orderId(productionOrder.getGalOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .productionOrderId(productionOrder.getId())
+                    .seq(seq)
+                    .productionStatus(ProductionStatus.ALLOCATED.getValue())
+                    .build();
+
+            lot.allocated(command);
+            lot = lotRepository.save(lot);
+            LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+            historyService.saveHistory(lotHistoryEntity);
         }
-        Lot lot = lots.get(0);
-
-        AllocatedCommand command = AllocatedCommand.builder()
-                .transactionInfo(tx)
-                .orderId(productionOrder.getGalOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .productionOrderId(productionOrder.getId())
-                .seq(seq)
-                .productionStatus(ProductionStatus.ALLOCATED.getValue())
-                .build();
-
-        lot.allocated(command);
-        lot = lotRepository.save(lot);
-        LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
-        historyService.saveHistory(lotHistoryEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void deassignLot(Long productionOrderId, ProductionOrderLotDeassignRequestDto dto) {
+        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+            throw new RuntimeException("lotNames is empty");
+        }
         Long id = productionOrderId;
         if (id == null) {
-            if (dto == null || dto.getProductionOrderId() == null) {
+            if (dto.getProductionOrderId() == null) {
                 throw new RuntimeException("invalid productionOrderId");
             }
             try {
@@ -710,10 +720,9 @@ public class ProductionOrderService {
             }
         }
 
-        String lotName = (dto != null) ? dto.getLotName() : null;
-        String eventUser = (dto != null) ? dto.getEventUser() : null;
-        String eventComment = (dto != null) ? dto.getEventComment() : null;
-        String eventName = (dto != null && dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
                 ? dto.getEventName().trim() : EventName.DE_ASSIGN_ORDER.getValue();
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
@@ -723,24 +732,29 @@ public class ProductionOrderService {
         }
         ProductionOrder productionOrder = optionalProductionOrder.get();
 
-        List<Lot> lots = lotRepository.findByLotName(lotName);
-        if (lots == null || lots.isEmpty()) {
-            throw new RuntimeException("not Found Lot");
+        for (String lotName : dto.getLotNames()) {
+            if (lotName == null || lotName.trim().isEmpty()) {
+                continue;
+            }
+            List<Lot> lots = lotRepository.findByLotName(lotName.trim());
+            if (lots == null || lots.isEmpty()) {
+                throw new RuntimeException("not Found Lot: " + lotName);
+            }
+            Lot lot = lots.get(0);
+
+            AllocatedCommand command = AllocatedCommand.builder()
+                    .transactionInfo(tx)
+                    .orderId(productionOrder.getGalOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .productionOrderId(productionOrder.getId())
+                    .productionStatus(ProductionStatus.ALLOCATED.getValue())
+                    .build();
+
+            lot.allocatedCancel(command);
+            lot = lotRepository.save(lot);
+            LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+            historyService.saveHistory(lotHistoryEntity);
         }
-        Lot lot = lots.get(0);
-
-        AllocatedCommand command = AllocatedCommand.builder()
-                .transactionInfo(tx)
-                .orderId(productionOrder.getGalOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .productionOrderId(productionOrder.getId())
-                .productionStatus(ProductionStatus.ALLOCATED.getValue())
-                .build();
-
-        lot.allocatedCancel(command);
-        lot = lotRepository.save(lot);
-        LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
-        historyService.saveHistory(lotHistoryEntity);
     }
 
     @Transactional(value = "mssqlTransactionManager")
