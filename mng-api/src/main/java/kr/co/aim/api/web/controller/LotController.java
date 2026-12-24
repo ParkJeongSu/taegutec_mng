@@ -229,4 +229,6 @@ public class LotController {
         lotService.cancelShipLots(dto);
         return ResponseEntity.ok("SUCCESS");
     }
+
+
 }

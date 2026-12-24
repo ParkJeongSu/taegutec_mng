@@ -20,6 +20,9 @@ public class LotShipCancelRequestDto {
     @Schema(description = "출하 취소할 Lot 명 목록", example = "[\"LOT-001\", \"LOT-002\"]", requiredMode = Schema.RequiredMode.REQUIRED)
     private List<String> lotNames;
 
+    @Schema(description = "출하할 Pallet 명", example = "PALLET-001", requiredMode = Schema.RequiredMode.REQUIRED)
+    private String carrierName;
+
     @Schema(description = "이벤트 이름", example = "LotShipCancelled")
     private String eventName;
 
