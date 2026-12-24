@@ -10,6 +10,8 @@ import kr.co.aim.api.dto.ProductionOrderContainerSeqModifyRequestDto;
 import kr.co.aim.api.dto.ProductionOrderContainerStartRequestDto;
 import kr.co.aim.api.dto.ProductionOrderCreateRequestDto;
 import kr.co.aim.api.dto.ProductionOrderHoldRequestDto;
+import kr.co.aim.api.dto.ProductionOrderLotAssignRequestDto;
+import kr.co.aim.api.dto.ProductionOrderLotDeassignRequestDto;
 import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.service.ProductionOrderService;
@@ -257,6 +259,38 @@ public class ProductionOrderController {
             return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
         }
         productionOrderService.deassignContainer(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Assign", description = "Production Order에 Lot 직접 할당")
+    @PostMapping("/lot/assign")
+    public ResponseEntity<String> assignLot(@RequestBody ProductionOrderLotAssignRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.assignLot(longProductionOrderId, dto);
+        return ResponseEntity.ok("SUCCESS");
+    }
+
+    @Operation(summary = "Lot Deassign", description = "Production Order에서 Lot 직접 할당 해제")
+    @PostMapping("/lot/deassign")
+    public ResponseEntity<String> deassignLot(@RequestBody ProductionOrderLotDeassignRequestDto dto) {
+        if (dto == null || dto.getProductionOrderId() == null) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        Long longProductionOrderId;
+        try {
+            longProductionOrderId = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body("INVALID_ID_FORMAT");
+        }
+        productionOrderService.deassignLot(longProductionOrderId, dto);
         return ResponseEntity.ok("SUCCESS");
     }
 
