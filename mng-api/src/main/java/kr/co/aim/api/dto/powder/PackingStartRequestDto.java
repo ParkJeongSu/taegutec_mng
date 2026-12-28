@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,6 +23,9 @@ public class PackingStartRequestDto {
 
     @Schema(description = "투입 시작할 container 명", example = "container1", requiredMode = Schema.RequiredMode.REQUIRED)
     private String carrierName;
+
+    @Schema(description = "투입 수량", example = "10.5", requiredMode = Schema.RequiredMode.REQUIRED)
+    private BigDecimal qty;
 
     @Schema(description = "이벤트 이름", example = "PackingStarted")
     private String eventName;
