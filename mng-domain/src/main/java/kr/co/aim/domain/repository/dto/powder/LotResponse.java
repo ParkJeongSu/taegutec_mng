@@ -30,6 +30,9 @@ public class LotResponse {
     @Schema(description = "캐리어명", example = "CAR-001")
     private String carrierName;
 
+    @Schema(description = "이전 캐리어명", example = "CAR-000")
+    private String oldCarrierName;
+
     @Schema(description = "제품 정의명", example = "PART-001")
     private String productDefName;
 
@@ -207,6 +210,7 @@ public class LotResponse {
                 .id(lot.getId() != null ? String.valueOf(lot.getId()) : null)
                 .lotName(lot.getLotName())
                 .carrierName(lot.getCarrierName())
+                .oldCarrierName(lot.getOldCarrierName())
                 .productDefName(lot.getProductDefName())
                 .lotGroupId(lot.getLotGroupId() != null ? String.valueOf(lot.getLotGroupId()) : null)
                 .lotGroupName(lot.getLotGroupName())

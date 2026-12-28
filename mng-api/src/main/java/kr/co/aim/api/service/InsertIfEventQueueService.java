@@ -1974,7 +1974,6 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
 //                }
 //            }
 //            if( ObjectUtils.isEmpty(transportOrder) ){
-//                // TODO: 아래의 STARTED, COMPLETED 이 부분 조금 더 테스트
 //                List<String> transportStatus = new ArrayList<>();
 //                transportStatus.add(TransportOrderStatus.STARTED.getValue());
 //                transportStatus.add(TransportOrderStatus.COMPLETED.getValue());
@@ -2018,7 +2017,6 @@ public class InsertIfEventQueueService implements FactoryIfEventQueueStrategy {
             return ifEventQueueDtoList;
         }
         else if(StringUtils.equals(DetailPortType.HORSESHOE_WORKSTATION.getValue(), portDef.getDetailPortType())){
-            // TODO: HorseShoe 관련해서 unloadCompleted 때 105 보고 하는지 확인
             // Inbound Workstation empty
             // 105 repot
             // transportJobName 은 존재

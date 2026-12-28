@@ -10,12 +10,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface LotJpaRepository extends JpaRepository<LotEntity, Long> {
-    List<LotEntity> findByLotName(String lotName);
+    Optional<LotEntity> findByLotName(String lotName);
 
     List<LotEntity> findByLotNameAndProductionStatusNot(String lotName, String productionStatus);
 
     Optional<LotEntity> findByLotNameAndCarrierName(String lotName,String carrierName);
     Optional<LotEntity> findByCarrierName(String carrierName);
+    List<LotEntity> findAllByCarrierName(String carrierName);
     List<LotEntity> findByOrderIdAndOrderLineNumber(String orderId, String orderLineNumber);
     List<LotEntity> findByOrderIdAndOrderLineNumberAndProductionStatusIn(String orderId, String orderLineNumber,List<String> productionStatus);
     List<LotEntity> findByMngKey(Long mngKey);

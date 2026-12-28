@@ -24,6 +24,7 @@ public class Lot implements HasTransactionInfo {
     private Long id;
     private String lotName;
     private String carrierName;
+    private String oldCarrierName;
     private String productDefName;
     private Long lotGroupId;
     private String lotGroupName;
@@ -61,6 +62,7 @@ public class Lot implements HasTransactionInfo {
                 .id(TsidUtils.nextId())
                 .lotName(command.getLotName())
                 .carrierName(command.getCarrierName())
+                .oldCarrierName(command.getOldCarrierName())
                 .productDefName(command.getProductDefName())
                 .lotGroupId(command.getLotGroupId())
                 .lotGroupName(command.getLotGroupName())
@@ -90,6 +92,15 @@ public class Lot implements HasTransactionInfo {
                 .eventUser(command.getTransactionInfo().eventUser())
                 .eventComment(command.getTransactionInfo().eventComment())
                 .build();
+    }
+
+    public void ship(LotShipCommand command){
+        this.apply(command.getTransactionInfo());
+        setProductionStatus(ProductionStatus.SHIPPED.getValue());
+    }
+    public void unShip(LotUnShipCommand command){
+        this.apply(command.getTransactionInfo());
+        setProductionStatus(ProductionStatus.PACKED.getValue());
     }
 
     public void hold(LotHoldCommand command){
@@ -176,6 +187,7 @@ public class Lot implements HasTransactionInfo {
                     .id(TsidUtils.nextId())
                     .lotName(getLotName())
                     .carrierName(command.getCarrierName())
+                    .oldCarrierName(getOldCarrierName())
                     .productDefName(getProductDefName())
                     .lotGroupId(getLotGroupId())
                     .lotGroupName(getLotGroupName())
@@ -219,6 +231,7 @@ public class Lot implements HasTransactionInfo {
 
     public Lot update(LotUpdateCommand command) {
         if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getOldCarrierName() != null) setOldCarrierName(command.getOldCarrierName());
         if (command.getProductDefName() != null) setProductDefName(command.getProductDefName());
         if (command.getLotGroupId() != null) setLotGroupId(command.getLotGroupId());
         if (command.getLotGroupName() != null) setLotGroupName(command.getLotGroupName());

@@ -16,6 +16,8 @@ public enum EventName implements MetaDataEnum {
     UN_SCRAP("UN_SCRAP"),
     HOLD("HOLD"),
     HOLD_RELEASE("HOLD_RELEASE"),
+    SHIP("SHIP"),
+    UN_SHIP("UN_SHIP"),
     LOT_HOLD("LOT_HOLD"),
     MANUAL_TRANSFER("MANUAL_TRANSFER"),
     LOT_RELEASE_HOLD("LOT_RELEASE_HOLD"),

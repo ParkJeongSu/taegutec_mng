@@ -210,25 +210,25 @@ public class LotController {
         return ResponseEntity.ok("SUCCESS");
     }
 
-    @Operation(summary = "Lot Ship", description = "Lot 목록 일괄 출하 처리")
-    @PostMapping("/ship")
-    public ResponseEntity<String> shipLots(@RequestBody LotShipRequestDto dto) {
-        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
-            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
-        }
-        lotService.shipLots(dto);
-        return ResponseEntity.ok("SUCCESS");
-    }
-
-    @Operation(summary = "Lot Ship Cancel", description = "Lot 목록 일괄 출하 취소 처리")
-    @PostMapping("/ship-cancel")
-    public ResponseEntity<String> cancelShipLots(@RequestBody LotShipCancelRequestDto dto) {
-        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
-            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
-        }
-        lotService.cancelShipLots(dto);
-        return ResponseEntity.ok("SUCCESS");
-    }
+//    @Operation(summary = "Lot Ship", description = "Lot 목록 일괄 출하 처리")
+//    @PostMapping("/ship")
+//    public ResponseEntity<String> shipLots(@RequestBody LotShipRequestDto dto) {
+//        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+//            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
+//        }
+//        lotService.shipLots(dto);
+//        return ResponseEntity.ok("SUCCESS");
+//    }
+//
+//    @Operation(summary = "Lot Ship Cancel", description = "Lot 목록 일괄 출하 취소 처리")
+//    @PostMapping("/ship-cancel")
+//    public ResponseEntity<String> cancelShipLots(@RequestBody LotShipCancelRequestDto dto) {
+//        if (dto == null || dto.getLotNames() == null || dto.getLotNames().isEmpty()) {
+//            return ResponseEntity.badRequest().body("INVALID_LOT_NAMES");
+//        }
+//        lotService.cancelShipLots(dto);
+//        return ResponseEntity.ok("SUCCESS");
+//    }
 
 
 }

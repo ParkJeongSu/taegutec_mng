@@ -585,62 +585,6 @@ public class MessageExecuteService {
         return factoryProcessStrategy.transportOrderValidationRequest(message);
     }
 
-    private void sendToWMSZoneRequest(){
-        // TODO : WMS 와 협의 할건데, 일단 이건 뒤로 미루기
-        // WMS 에 목적지를 물어봐야하는 케이스 최대한 안물어볼 생각
-        BaseMessage<CarrierDestinationZoneRequestBody> wmsRequestMessage = zoneRequestBodyBaseMessage();
-
-        Object wmsReply = rabbitTemplate.convertSendAndReceive(
-                RabbitConfig.EXCHANGE_WMS,
-                RabbitConfig.ROUTING_WMS,
-                wmsRequestMessage
-        );
-
-        if(ObjectUtils.isEmpty(wmsReply)){
-            //return null;
-        }else if(ObjectUtils.isNotEmpty(wmsReply)){
-            BaseMessage<CarrierDestinationZoneReplyBody> replyData = null;
-            // 1. 자신에게 맞는 DTO로 역직렬화 TypeReference
-            TypeReference<BaseMessage<CarrierDestinationZoneReplyBody>> typeRef = new TypeReference<>() {};
-            try {
-                // 2. 만약 응답이 byte[]로 왔다면
-                if (wmsReply instanceof byte[]) {
-                    replyData = objectMapper.readValue((byte[]) wmsReply, typeRef);
-                }
-                // 3. 만약 응답이 String으로 왔다면
-                else if (wmsReply instanceof String) {
-                    replyData = objectMapper.readValue((String) wmsReply, typeRef);
-                }
-                // 4. 컨버터에 의해 이미 변환된 경우 (LinkedHashMap 등)
-                else {
-                    replyData = objectMapper.convertValue(wmsReply, typeRef);
-                }
-            } catch (Exception e) {
-                throw new RuntimeException("convert BaseMessage<CarrierDestinationZoneReplyBody> error");
-            }
-
-//            BaseMessage<TransportJobRequestBody> request = new  BaseMessage<>();
-//            request.setTransactionId(message.getTransactionId());
-//            request.setMessageFrom(SystemName.MNG.getValue());
-//            request.setMessageOwner(SystemName.MNG.getValue());
-//            request.setMessageTo(SystemName.WCS.getValue());
-//            request.setEventTime(message.getEventTime());
-//            request.setMessageName(MessageList.TRANSPORT_JOB_REQUEST.getMessageName());
-//            request.setResultCode(ResultCode.OK.getValue());
-//
-//            TransportJobRequestBody body =
-//                    TransportJobRequestBody
-//                            .builder()
-//                            .carrierName(carrierName)
-//                            .build();
-//            request.setBody(body);
-            //return request;
-        }
-    }
-
-    private BaseMessage<CarrierDestinationZoneRequestBody> zoneRequestBodyBaseMessage() {
-        return null;
-    }
 
     /**
      * unload가 완료 되었음을 보고합니다.

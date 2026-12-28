@@ -90,10 +90,8 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
-    public List<Lot> findByLotName(String lotName) {
-        return jpaRepository.findByLotName(lotName).stream()
-                .map(mapper::toDomain)
-                .collect(Collectors.toList());
+    public Optional<Lot> findByLotName(String lotName) {
+        return jpaRepository.findByLotName(lotName).map(mapper::toDomain);
     }
 
     @Override
@@ -112,6 +110,11 @@ public class LotRepositoryImpl implements LotRepository {
     public Optional<Lot> findByCarrierName(String carrierName) {
         return jpaRepository.findByCarrierName(carrierName).map(mapper::toDomain);
 
+    }
+
+    @Override
+    public List<Lot> findAllByCarrierName(String carrierName) {
+        return jpaRepository.findAllByCarrierName(carrierName).stream().map(mapper::toDomain).collect(Collectors.toList());
     }
 
     @Override
@@ -310,6 +313,7 @@ public class LotRepositoryImpl implements LotRepository {
                 idEq(condition.getId()),
                 lotNameContains(condition.getLotName()),
                 carrierNameContains(condition.getCarrierName()),
+                oldCarrierNameContains(condition.getOldCarrierName()),
                 productDefNameContains(condition.getProductDefName()),
                 lotGroupIdEq(condition.getLotGroupId()),
                 lotGroupNameContains(condition.getLotGroupName()),
@@ -354,6 +358,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression carrierNameContains(String carrierName) {
         return StringUtils.hasText(carrierName) ? lotEntity.carrierName.contains(carrierName) : null;
+    }
+
+    private BooleanExpression oldCarrierNameContains(String oldCarrierName) {
+        return StringUtils.hasText(oldCarrierName) ? lotEntity.oldCarrierName.contains(oldCarrierName) : null;
     }
 
     private BooleanExpression productDefNameContains(String productDefName) {
@@ -574,6 +582,7 @@ public class LotRepositoryImpl implements LotRepository {
                 historyIdEq(condition.getId()),
                 historyLotNameContains(condition.getLotName()),
                 historyCarrierNameContains(condition.getCarrierName()),
+                historyOldCarrierNameContains(condition.getOldCarrierName()),
                 historyProductDefNameContains(condition.getProductDefName()),
                 historyLotGroupIdEq(condition.getLotGroupId()),
                 historyLotGroupNameContains(condition.getLotGroupName()),
@@ -619,6 +628,10 @@ public class LotRepositoryImpl implements LotRepository {
 
     private BooleanExpression historyCarrierNameContains(String carrierName) {
         return StringUtils.hasText(carrierName) ? lotHistoryEntity.carrierName.contains(carrierName) : null;
+    }
+
+    private BooleanExpression historyOldCarrierNameContains(String oldCarrierName) {
+        return StringUtils.hasText(oldCarrierName) ? lotHistoryEntity.oldCarrierName.contains(oldCarrierName) : null;
     }
 
     private BooleanExpression historyProductDefNameContains(String productDefName) {

@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public class LotUpdateCommand {
     private final TransactionInfo transactionInfo;
     private final String carrierName;
+    private final String oldCarrierName;
     private final String productDefName;
     private final Long lotGroupId;
     private final String lotGroupName;

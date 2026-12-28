@@ -13,6 +13,6 @@ public enum ProductionStatus implements MetaDataEnum {
     CONSUMED("CONSUMED"),
     COMPLETED("COMPLETED"),
     PACKED("PACKED"),
-    SHIPED("SHIPED");
+    SHIPPED("SHIPPED");
     private final String value;
 }

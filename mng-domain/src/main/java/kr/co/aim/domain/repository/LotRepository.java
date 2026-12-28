@@ -17,10 +17,11 @@ public interface LotRepository {
     List<Lot> findAll();
     Optional<Lot> findById(Long id);
     Optional<LotResponse> findLotResponseById(Long id);
-    List<Lot> findByLotName(String lotName);
+    Optional<Lot> findByLotName(String lotName);
     List<Lot> findByLotNameAndProductionStatusNot(String lotName, String productionStatus);
     Optional<Lot> findByLotNameAndCarrierName(String lotName,String carrierName);
     Optional<Lot> findByCarrierName(String carrierName);
+    List<Lot> findAllByCarrierName(String carrierName);
     List<Lot> findByOrderIdAndOrderLineNumber(String orderId, String orderLineNumber);
     List<Lot> findByMngKey(Long mngKey);
     Lot save(Lot mapping);

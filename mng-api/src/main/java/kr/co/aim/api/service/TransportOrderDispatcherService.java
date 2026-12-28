@@ -61,7 +61,6 @@ public class TransportOrderDispatcherService {
         TransportOrderHistoryEntity historyEntity = transportOrderMapper.toHistoryEntity(transportOrder);
         historyService.saveHistory(historyEntity);
 
-        // TODO: 추후 중복 오더(order2)에 대한 추가 로직(ERP 회신 등) 구현 위치
         log.warn("⚠️ [중복 캐리어 REJECTED] OrderId={}, CarrierName={}, TransportType={}",
                 transportOrder.getTransportOrderId(),
                 transportOrder.getCarrierName(),

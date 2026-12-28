@@ -28,6 +28,9 @@ public class LotEntity {
     @Column(name = "CARRIER_NAME")
     private String carrierName;
 
+    @Column(name = "OLD_CARRIER_NAME", length = 40)
+    private String oldCarrierName;
+
     @Column(name = "PRODUCT_DEF_NAME", length = 40)
     private String productDefName;
 

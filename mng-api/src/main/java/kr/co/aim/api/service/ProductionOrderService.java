@@ -681,11 +681,11 @@ public class ProductionOrderService {
             if (lotName == null || lotName.trim().isEmpty()) {
                 continue;
             }
-            List<Lot> lots = lotRepository.findByLotName(lotName.trim());
-            if (lots == null || lots.isEmpty()) {
+            Optional<Lot> optionalLot = lotRepository.findByLotName(lotName.trim());
+            if (optionalLot.isEmpty()) {
                 throw new RuntimeException("not Found Lot: " + lotName);
             }
-            Lot lot = lots.get(0);
+            Lot lot = optionalLot.get();
 
             AllocatedCommand command = AllocatedCommand.builder()
                     .transactionInfo(tx)
@@ -736,11 +736,11 @@ public class ProductionOrderService {
             if (lotName == null || lotName.trim().isEmpty()) {
                 continue;
             }
-            List<Lot> lots = lotRepository.findByLotName(lotName.trim());
-            if (lots == null || lots.isEmpty()) {
+            Optional<Lot> optionalLot = lotRepository.findByLotName(lotName.trim());
+            if (optionalLot.isEmpty()) {
                 throw new RuntimeException("not Found Lot: " + lotName);
             }
-            Lot lot = lots.get(0);
+            Lot lot = optionalLot.get();
 
             AllocatedCommand command = AllocatedCommand.builder()
                     .transactionInfo(tx)
@@ -878,7 +878,7 @@ public class ProductionOrderService {
         String eventUser = dto.getEventUser();
         String eventComment = dto.getEventComment();
         String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
-                ? dto.getEventName().trim() : EventName.JOB_STARTED.getValue();
+                ? dto.getEventName().trim() : EventName.JOB_ENDED.getValue();
         TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
 
         Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
@@ -924,12 +924,110 @@ public class ProductionOrderService {
 
     @Transactional(value = "mssqlTransactionManager")
     public void startProductionOrderByLot(Long productionOrderId, ProductionOrderLotStartRequestDto dto) {
-        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 작업 시작 처리)
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        List<String> lotNames = dto.getLotNames();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.JOB_STARTED.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+
+
+        for(String lotName : lotNames){
+            Optional<Lot> optionalLot = lotRepository.findByLotName(lotName);
+            if(optionalLot.isEmpty()){
+                throw new RuntimeException("not Found Lot");
+            }
+            Lot lot = optionalLot.get();
+            BaseMessage<ProcessJobStartedBody> message = new BaseMessage<>();
+            message.setMessageName(MessageList.PROCESS_JOB_STARTED.getMessageName());
+            message.setTransactionId(message.getTransactionId());
+            message.setMessageFrom(SystemName.MNG.getValue());
+            message.setMessageOwner(eventUser);
+            message.setMessageTo(SystemName.MNG.getValue());
+            message.setEventTime(message.getEventTime());
+            message.setResultMessage("");
+            message.setResultCode(ResultCode.OK.getValue());
+            ProcessJobStartedBody body =
+                    ProcessJobStartedBody
+                            .builder()
+                            .equipmentName(productionOrder.getEquipmentName())
+                            .carrierName(lot.getCarrierName())
+                            .productionTaskId(productionOrder.getId().toString())
+                            .orderId(productionOrder.getOrderId())
+                            .orderLineNumber(productionOrder.getOrderLineNumber())
+                            .quantity(lot.getQuantity())
+                            .mngKey(lot.getId().toString())
+                            .lotName(lot.getLotName())
+                            .itemName(productionOrder.getItemName())
+                            .build();
+            message.setBody(body);
+            processJobService.processJobStarted(message);
+        }
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void endProductionOrderByLot(Long productionOrderId, ProductionOrderLotEndRequestDto dto) {
-        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 작업 완료 처리)
+        Long id;
+        try {
+            id = Long.parseLong(dto.getProductionOrderId().trim());
+        } catch (NumberFormatException e) {
+            throw new RuntimeException("invalid lot id: " + dto.getProductionOrderId().trim());
+        }
+        List<String> lotNames = dto.getLotNames();
+        String eventUser = dto.getEventUser();
+        String eventComment = dto.getEventComment();
+        String eventName = (dto.getEventName() != null && !dto.getEventName().trim().isEmpty())
+                ? dto.getEventName().trim() : EventName.JOB_ENDED.getValue();
+        TransactionInfo tx = TransactionInfo.now(eventName, eventUser, eventComment);
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
+        if(optionalProductionOrder.isEmpty()){
+            throw new RuntimeException("not Found ProductionOrder");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+
+        for(String lotName : lotNames){
+            Optional<Lot> optionalLot = lotRepository.findByLotName(lotName);
+            if(optionalLot.isEmpty()){
+                throw new RuntimeException("not Found Lot");
+            }
+            Lot lot = optionalLot.get();
+            BaseMessage<ProcessJobEndedBody> message = new BaseMessage<>();
+            message.setMessageName(MessageList.PROCESS_JOB_ENDED.getMessageName());
+            message.setTransactionId(message.getTransactionId());
+            message.setMessageFrom(SystemName.MNG.getValue());
+            message.setMessageOwner(eventUser);
+            message.setMessageTo(SystemName.MNG.getValue());
+            message.setEventTime(message.getEventTime());
+            message.setResultMessage("");
+            message.setResultCode(ResultCode.OK.getValue());
+            ProcessJobEndedBody body =
+                    ProcessJobEndedBody
+                            .builder()
+                            .equipmentName(productionOrder.getEquipmentName())
+                            .carrierName(lot.getCarrierName())
+                            .productionTaskId(productionOrder.getId().toString())
+                            .orderId(productionOrder.getOrderId())
+                            .orderLineNumber(productionOrder.getOrderLineNumber())
+                            .quantity(lot.getQuantity())
+                            .lotName(lot.getLotName())
+                            .itemName(productionOrder.getItemName())
+                            .build();
+            message.setBody(body);
+            processJobService.processJobEnded(message);
+        }
     }
 
 }

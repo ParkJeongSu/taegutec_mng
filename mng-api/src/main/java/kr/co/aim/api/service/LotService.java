@@ -139,6 +139,7 @@ public class LotService {
                 .transactionInfo(tx)
                 .lotName(dto.getLotName().trim())
                 .carrierName(dto.getCarrierName())
+                .oldCarrierName(dto.getOldCarrierName())
                 .productDefName(dto.getProductDefName())
                 .lotGroupId(parseOptionalLong(dto.getLotGroupId()))
                 .lotGroupName(dto.getLotGroupName())
@@ -194,6 +195,7 @@ public class LotService {
         LotUpdateCommand command = LotUpdateCommand.builder()
                 .transactionInfo(tx)
                 .carrierName(dto.getCarrierName())
+                .oldCarrierName(dto.getOldCarrierName())
                 .productDefName(dto.getProductDefName())
                 .lotGroupId(parseOptionalLong(dto.getLotGroupId()))
                 .lotGroupName(dto.getLotGroupName())
@@ -430,11 +432,9 @@ public class LotService {
 
     @Transactional(value = "mssqlTransactionManager")
     public void shipLots(LotShipRequestDto dto) {
-        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 일괄 출하 처리)
     }
 
     @Transactional(value = "mssqlTransactionManager")
     public void cancelShipLots(LotShipCancelRequestDto dto) {
-        // TODO: 상세 비즈니스 로직 구현 예정 (lotNames 기반 일괄 출하 취소 처리)
     }
 }

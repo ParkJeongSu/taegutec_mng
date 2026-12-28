@@ -15,6 +15,7 @@ public class LotSearchCondition {
     private Long id;
     private String lotName;
     private String carrierName;
+    private String oldCarrierName;
     private String productDefName;
     private Long lotGroupId;
     private String lotGroupName;

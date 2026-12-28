@@ -33,7 +33,6 @@ public interface TransportJobJpaRepository extends JpaRepository<TransportJobEnt
     );
 
     // 2. 비관적 락 조회 (FOR UPDATE)
-    // TODO: 비관적 LOCK으로 개발 2026.04.03하기
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints({
             @QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000") // 3초 대기

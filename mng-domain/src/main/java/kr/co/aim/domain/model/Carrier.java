@@ -137,7 +137,7 @@ public class Carrier implements HasTransactionInfo {
         setPortName(command.getPortName());
         setCleanState(CarrierCleanState.CLEAN.getValue());
         setLastCleanTime(command.getTransactionInfo().eventTime());
-        // TODO: ContainerType 컬럼을 Carriers 테이블의 추가 후 null 로 변경 로직 추가
+        setContainerType("");
     }
     public void locationChanged(LocationChangedCommand command){
         this.apply(command.getTransactionInfo());

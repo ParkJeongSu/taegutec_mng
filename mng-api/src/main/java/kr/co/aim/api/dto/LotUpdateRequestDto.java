@@ -21,6 +21,9 @@ public class LotUpdateRequestDto {
     private String id;
     private String carrierName;
 
+    @Schema(description = "이전 캐리어명", example = "CAR-000")
+    private String oldCarrierName;
+
     @Schema(description = "제품 정의명", example = "PART-001")
     private String productDefName;
 
