@@ -54,6 +54,7 @@ public class RecipeChangedRequestHandler implements MessageHandler<String> {
 
         /*
         * todo: 임시 테스트 코드 manti 랑 테스트 후 지울 예정
+        *  원래는 설비가 주어야할 데이터
         * */
         BaseMessage<RecipeChangedReplyForMANTIBody> tmpRequest = new BaseMessage<>();
         tmpRequest.setMessageName(MessageList.RECIPE_CHANGED_REPLY.getMessageName());

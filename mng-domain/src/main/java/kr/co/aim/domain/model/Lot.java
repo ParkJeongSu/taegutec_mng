@@ -185,7 +185,7 @@ public class Lot implements HasTransactionInfo {
             setQuantity( getQuantity().subtract(command.getQuantity()));
             Lot newLot = Lot.builder()
                     .id(TsidUtils.nextId())
-                    .lotName(getLotName())
+                    .lotName(getLotName()) // TODO: NamingRule 을 이용한 신규 lot 발권 로직으로 수정
                     .carrierName(command.getCarrierName())
                     .oldCarrierName(getOldCarrierName())
                     .productDefName(getProductDefName())

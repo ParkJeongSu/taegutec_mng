@@ -15,6 +15,7 @@ import kr.co.aim.api.dto.ProductionOrderReleaseRequestDto;
 import kr.co.aim.api.dto.ProductionOrderUpdateRequestDto;
 import kr.co.aim.api.vo.powder.sim.H2TransReportVo;
 import kr.co.aim.api.vo.powder.sim.ProductionOrderContext;
+import kr.co.aim.common.format.LotName;
 import kr.co.aim.common.format.ProcessJobEndedBody;
 import kr.co.aim.common.format.ProcessJobStartedBody;
 import kr.co.aim.common.format.request.BaseMessage;
@@ -854,11 +855,10 @@ public class ProductionOrderService {
                         .builder()
                         .equipmentName(productionOrder.getEquipmentName())
                         .carrierName(carrier.getCarrierName())
-                        .productionTaskId(productionOrder.getId().toString())
+                        .productionOrderId(productionOrder.getId().toString())
                         .orderId(productionOrder.getOrderId())
                         .orderLineNumber(productionOrder.getOrderLineNumber())
                         .quantity(lot.getQuantity())
-                        .mngKey(lot.getId().toString())
                         .lotName(lot.getLotName())
                         .itemName(productionOrder.getItemName())
                         .build();
@@ -897,6 +897,11 @@ public class ProductionOrderService {
         }
         Lot lot = optionalLot.get();
 
+        List<LotName> lotNameList = new ArrayList<>();
+        LotName lotName = new LotName();
+        lotName.setLotName(lot.getLotName());
+        lotNameList.add(lotName);
+
         BaseMessage<ProcessJobEndedBody> message = new BaseMessage<>();
         message.setMessageName(MessageList.PROCESS_JOB_ENDED.getMessageName());
         message.setTransactionId(message.getTransactionId());
@@ -911,11 +916,11 @@ public class ProductionOrderService {
                         .builder()
                         .equipmentName(productionOrder.getEquipmentName())
                         .carrierName(carrier.getCarrierName())
-                        .productionTaskId(productionOrder.getId().toString())
+                        .productionOrderId(productionOrder.getId().toString())
                         .orderId(productionOrder.getOrderId())
                         .orderLineNumber(productionOrder.getOrderLineNumber())
                         .quantity(lot.getQuantity())
-                        .lotName(lot.getLotName())
+                        .lotNameList(lotNameList)
                         .itemName(productionOrder.getItemName())
                         .build();
         message.setBody(body);
@@ -964,11 +969,10 @@ public class ProductionOrderService {
                             .builder()
                             .equipmentName(productionOrder.getEquipmentName())
                             .carrierName(lot.getCarrierName())
-                            .productionTaskId(productionOrder.getId().toString())
+                            .productionOrderId(productionOrder.getId().toString())
                             .orderId(productionOrder.getOrderId())
                             .orderLineNumber(productionOrder.getOrderLineNumber())
                             .quantity(lot.getQuantity())
-                            .mngKey(lot.getId().toString())
                             .lotName(lot.getLotName())
                             .itemName(productionOrder.getItemName())
                             .build();
@@ -1004,6 +1008,13 @@ public class ProductionOrderService {
                 throw new RuntimeException("not Found Lot");
             }
             Lot lot = optionalLot.get();
+
+            List<LotName> lotNameList = new ArrayList<>();
+            LotName lotNameObj = new LotName();
+            lotNameObj.setLotName(lot.getLotName());
+            lotNameList.add(lotNameObj);
+
+
             BaseMessage<ProcessJobEndedBody> message = new BaseMessage<>();
             message.setMessageName(MessageList.PROCESS_JOB_ENDED.getMessageName());
             message.setTransactionId(message.getTransactionId());
@@ -1018,11 +1029,11 @@ public class ProductionOrderService {
                             .builder()
                             .equipmentName(productionOrder.getEquipmentName())
                             .carrierName(lot.getCarrierName())
-                            .productionTaskId(productionOrder.getId().toString())
+                            .productionOrderId(productionOrder.getId().toString())
                             .orderId(productionOrder.getOrderId())
                             .orderLineNumber(productionOrder.getOrderLineNumber())
                             .quantity(lot.getQuantity())
-                            .lotName(lot.getLotName())
+                            .lotNameList(lotNameList)
                             .itemName(productionOrder.getItemName())
                             .build();
             message.setBody(body);

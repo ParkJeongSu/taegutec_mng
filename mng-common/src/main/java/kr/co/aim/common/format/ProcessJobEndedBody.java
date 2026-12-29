@@ -14,13 +14,14 @@ public class ProcessJobEndedBody {
     private String equipmentName;
     private String portName;
     private String carrierName;
-    private String productionTaskId;
+    private String productionOrderId;
     private String recipeName;
+    private String lotGroupName;
+    private List<LotName> lotNameList;
+    private String itemName;
     private String orderId;
     private String orderLineNumber;
     private BigDecimal quantity;
-    private String lotName;
-    private String itemName;
     private String lastFlag;
-    private List<MngKeyName> mngKeyList;
+
 }

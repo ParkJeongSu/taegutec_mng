@@ -49,7 +49,6 @@ public class PowderLoadRequestScheduler {
     public void powderLoadRequestScheduler() {
 
         List<Port> portList = portService.findByTransportState(PortTransportState.READY_TO_LOAD.getValue());
-        //List<Port> portList = portService.findByTransportStateAndPortRoleType(PortTransportState.READY_TO_LOAD.getValue(),SystemName.WCS.getValue());
         if(CollectionUtils.isNotEmpty(portList)){
             for(Port port : portList){
                 String transactionId = FormatUtils.generateTransactionId();

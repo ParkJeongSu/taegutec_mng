@@ -1,6 +1,7 @@
 package kr.co.aim.api.context;
 
 
+import kr.co.aim.common.format.LotName;
 import kr.co.aim.common.format.MngKeyName;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.model.*;
@@ -18,13 +19,13 @@ public class ProcessJobEndedContext {
     private final Equipment equipment;
     private final PortDef portDef;
     private final Port port;
-    private final Lot lot;
+    private final List<Lot> lotList;
     private final ProductionOrder productionOrder;
     private final String carrierName;
     private final String recipeName;
     private final BigDecimal quantity;
     private final String lastFlag;
-    private final List<MngKeyName> mngKeyNameList;
+    private final List<LotName> lotNameList;
     private final TransactionInfo tx;
 
 

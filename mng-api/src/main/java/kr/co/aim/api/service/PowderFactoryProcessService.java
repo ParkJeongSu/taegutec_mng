@@ -190,7 +190,6 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
             return;
         }
         PortDef portDef = optionalPortDef.get();
-        String actualLocationId = portDef.getLocationId();
         Optional<Port> optionalPorts = portRepository.findByEquipmentNameAndPortName(equipmentName,portName);
         if(optionalPorts.isEmpty()){
             return;
@@ -225,8 +224,6 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
         String carrierName = message.getBody().getCarrierName();
         String portType = message.getBody().getPortType();
         String portTransportMode = message.getBody().getPortTransportMode();
-
-        Lot lot = null;
 
         if(StringUtils.isEmpty(carrierName)){
             return null;
@@ -267,15 +264,6 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
         carrier = carrierRepository.save(carrier);
         CarrierHistoryEntity carrierHistoryEntity = carrierMapper.toHistoryEntity(carrier);
         historyService.saveHistory(carrierHistoryEntity);
-
-        Optional<Lot> optionalLot = lotRepository.findByCarrierName(carrierName);
-        if(optionalLot.isPresent()){
-            lot = optionalLot.get();
-            lot.loadCompleted(command);
-            lot = lotRepository.save(lot);
-            LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
-            historyService.saveHistory(historyEntity);
-        }
 
         return downloadService.downloadRequest(tx,message);
     }

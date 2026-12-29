@@ -1,0 +1,102 @@
+package kr.co.aim.api.context;
+
+import kr.co.aim.common.format.LotName;
+import kr.co.aim.common.format.ProcessJobEndedBody;
+import kr.co.aim.common.record.TransactionInfo;
+import kr.co.aim.domain.model.*;
+import kr.co.aim.domain.repository.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class ScrapProcessJobEndedContextFactory {
+
+    private final EquipmentDefRepository equipmentDefRepository;
+    private final EquipmentRepository equipmentRepository;
+    private final PortDefRepository portDefRepository;
+    private final PortRepository portRepository;
+    private final ProductionOrderRepository productionOrderRepository;
+    private final LotRepository lotRepository;
+
+    public ScrapProcessJobEndedContext createContext(TransactionInfo tx, ProcessJobEndedBody body) {
+        String equipmentName = body.getEquipmentName();
+        String portName = body.getPortName();
+        String carrierName = body.getCarrierName();
+        List<LotName> lotNameList =  body.getLotNameList();
+        String productionOrderId = body.getProductionOrderId();
+        String recipeName = body.getRecipeName();
+        String orderId = body.getOrderId();
+        String orderLineNumber = body.getOrderLineNumber();
+        BigDecimal quantity = body.getQuantity();
+        String itemName = body.getItemName();
+        List<Lot> lotList = new ArrayList<>();
+
+        for(LotName lotName : lotNameList){
+            String name = lotName.getLotName();
+            Optional<Lot> optionalLot = lotRepository.findByLotName(name);
+            optionalLot.ifPresent(lotList::add);
+        }
+
+
+        // 2. Equipment 및 EquipmentDef 조회
+        Optional<EquipmentDef> optionalEquipmentDef = equipmentDefRepository.findByEquipmentName(equipmentName);
+        if (optionalEquipmentDef.isEmpty()) {
+            log.error("Equipment Def not found: {}", equipmentName);
+            throw new IllegalArgumentException("Equipment Def not found");
+        }
+        EquipmentDef equipmentDef = optionalEquipmentDef.get();
+
+        Optional<Equipment> optionalEquipment = equipmentRepository.findByEquipmentName(equipmentName);
+        if (optionalEquipment.isEmpty()) {
+            log.error("Equipment not found: {}", equipmentName);
+            throw new IllegalArgumentException("Equipment not found");
+        }
+        Equipment equipment = optionalEquipment.get();
+
+        // 3. Port 및 PortDef 조회
+        Optional<PortDef> optionalPortDef = portDefRepository.findByEquipmentNameAndPortName(equipmentName, portName);
+        if (optionalPortDef.isEmpty()) {
+            log.error("Port Def not found: {} - {}", equipmentName, portName);
+            throw new IllegalArgumentException("Port Def not found");
+        }
+        PortDef portDef = optionalPortDef.get();
+
+        Optional<Port> optionalPort = portRepository.findByEquipmentNameAndPortName(equipmentName, portName);
+        if (optionalPort.isEmpty()) {
+            log.error("Port not found: {} - {}", equipmentName, portName);
+            throw new IllegalArgumentException("Port not found");
+        }
+        Port port = optionalPort.get();
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(Long.parseLong(productionOrderId));
+        if (optionalProductionOrder.isEmpty()) {
+            log.error("ProductionOrder not found: {}", productionOrderId);
+            throw new IllegalArgumentException("ProductionOrder not found");
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+
+
+        // 4. 조회된 데이터로 Context 생성 후 반환
+        return ScrapProcessJobEndedContext.builder()
+                .equipmentDef(equipmentDef)
+                .equipment(equipment)
+                .portDef(portDef)
+                .port(port)
+                .lotNameList(lotNameList)
+                .lotList(lotList)
+                .productionOrder(productionOrder)
+                .carrierName(carrierName)
+                .recipeName(recipeName)
+                .quantity(quantity)
+                .tx(tx)
+                .build();
+    }
+}

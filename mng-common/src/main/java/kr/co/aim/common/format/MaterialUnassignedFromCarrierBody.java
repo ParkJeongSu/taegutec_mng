@@ -18,6 +18,5 @@ public class MaterialUnassignedFromCarrierBody {
     private String orderLineNumber;
     private BigDecimal quantity;
     private String carrierStatus;
-    private String mngKey;
 
 }

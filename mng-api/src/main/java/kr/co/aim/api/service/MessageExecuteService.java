@@ -1,6 +1,5 @@
 package kr.co.aim.api.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.strategy.FactoryIfEventQueueStrategy;
 import kr.co.aim.api.strategy.FactoryProcessStrategy;
@@ -16,7 +15,6 @@ import kr.co.aim.domain.command.*;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.model.ProductionOrder;
 import kr.co.aim.domain.repository.*;
-import kr.co.aim.infra.config.RabbitConfig;
 import kr.co.aim.infra.persistence.entity.*;
 import kr.co.aim.infra.persistence.mapper.*;
 import lombok.RequiredArgsConstructor;
@@ -362,7 +360,6 @@ public class MessageExecuteService {
         String orderLineNumber = message.getBody().getOrderLineNumber();
         BigDecimal quantity = message.getBody().getQuantity();
         String carrierStatus = message.getBody().getCarrierStatus();
-        String mngKey = message.getBody().getMngKey();
 
         Optional<Carrier> optionalCarriers = carrierRepository.findByCarrierName(carrierName);
         Carrier carrier;
@@ -614,7 +611,7 @@ public class MessageExecuteService {
         String lastCarrierFlag = "";
         String lotName = "";
         String itemName = "";
-        String productionTaskId = "";
+        String productionOrderId = "";
         String totalQuantity ="";
 
         Long lotId = message.getBody().getId();
@@ -675,7 +672,7 @@ public class MessageExecuteService {
 
         if(optionalProductionOrder.isPresent()){
             ProductionOrder productionOrder = optionalProductionOrder.get();
-            productionTaskId = productionOrder.getId().toString();
+            productionOrderId = productionOrder.getId().toString();
             totalQuantity =productionOrder.getPlanQuantity().toString();
         }
 
@@ -698,15 +695,14 @@ public class MessageExecuteService {
                 .equipmentName(equipmentName)
                 .portName(portName)
                 .carrierName(carrierName)
-                .productionTaskId(productionTaskId)
+                .productionOrderId(productionOrderId)
                 .lotName(lotName)
                 .itemName(itemName)
                 .orderId(lot.getOrderId())
                 .orderLineNumber(lot.getOrderLineNumber())
                 .quantity(lot.getQuantity().toString())
                 .totalQuantity(totalQuantity)
-                .mngKey(lot.getMngKey().toString())
-                .lastCarrierFlag(lastCarrierFlag)
+                .lastFlag(lastCarrierFlag)
                 .recipe(recipeBody)
                 .build();
         reply.setBody(body);
@@ -915,6 +911,16 @@ public class MessageExecuteService {
     }
 
     /**
+     * 설비 생산 완료 보고
+     *
+     * @param message 받은 메시지
+     */
+    @Transactional(value = "mssqlTransactionManager")
+    public void scrapProcessJobEnded(BaseMessage<ProcessJobEndedBody> message) {
+        processJobService.scrapProcessJobEnded(message);
+    }
+
+    /**
      * 설비에 투입 후 완료 후 데이터 보고
      *
      * @param message 받은 메시지
@@ -1004,8 +1010,7 @@ public class MessageExecuteService {
                 .orderLineNumber(orderLineNumber)
                 .quantity(lot.getQuantity().toString())
                 .totalQuantity(totalQuantity)
-                .mngKey(mngKey)
-                .lastCarrierFlag(lastCarrierFlag)
+                .lastFlag(lastCarrierFlag)
                 .recipe(recipeBody)
                 .build();
         request.setBody(body);
@@ -1021,12 +1026,12 @@ public class MessageExecuteService {
         String orderId = message.getBody().getOrderId();
         String orderLineNumber = message.getBody().getOrderLineNumber();
         RecipeBody recipeBody = message.getBody().getRecipe();
-        String productionTaskId ="";
+        String productionOrderId ="";
 
         Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findByOrderIdAndOrderLineNumber(orderId,orderLineNumber);
         if(optionalProductionOrder.isPresent()){
             ProductionOrder productionOrder = optionalProductionOrder.get();
-            productionTaskId = productionOrder.getId().toString();
+            productionOrderId = productionOrder.getId().toString();
         }
 
         BaseMessage<RecipeChangedRequestForEASBody> request = new BaseMessage<>();
@@ -1040,7 +1045,37 @@ public class MessageExecuteService {
         request.setResultCode(ResultCode.OK.getValue());
         RecipeChangedRequestForEASBody body = RecipeChangedRequestForEASBody
                 .builder()
-                .productionTaskId(productionTaskId)
+                .productionOrderId(productionOrderId)
+                .equipmentName(equipmentName)
+                .orderId(orderId)
+                .orderLineNumber(orderLineNumber)
+                .recipe(recipeBody)
+                .build();
+        request.setBody(body);
+        return request;
+    }
+
+    @Transactional(value = "mssqlTransactionManager")
+    public BaseMessage<RecipeChangedReplyForMANTIBody> recipeChangedCompleted(BaseMessage<RecipeChangedCompletedForEASBody> message) {
+        String messageName = message.getMessageName();
+        String messageOwner = message.getMessageOwner();
+        String resultMessage =  message.getResultMessage();
+        String equipmentName = message.getBody().getEquipmentName();
+        String orderId = message.getBody().getOrderId();
+        String orderLineNumber = message.getBody().getOrderLineNumber();
+        RecipeBody recipeBody = message.getBody().getRecipe();
+
+        BaseMessage<RecipeChangedReplyForMANTIBody> request = new BaseMessage<>();
+        request.setMessageName(MessageList.RECIPE_CHANGED_REPLY.getMessageName());
+        request.setTransactionId(message.getTransactionId());
+        request.setMessageFrom(SystemName.MNG.getValue());
+        request.setMessageOwner(SystemName.MNG.getValue());
+        request.setMessageTo(SystemName.MANTI.getValue());
+        request.setEventTime(message.getEventTime());
+        request.setResultMessage("");
+        request.setResultCode(ResultCode.OK.getValue());
+        RecipeChangedReplyForMANTIBody body = RecipeChangedReplyForMANTIBody
+                .builder()
                 .equipmentName(equipmentName)
                 .orderId(orderId)
                 .orderLineNumber(orderLineNumber)

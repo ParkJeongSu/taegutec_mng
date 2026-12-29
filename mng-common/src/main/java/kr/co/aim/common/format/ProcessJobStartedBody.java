@@ -12,15 +12,16 @@ import java.math.BigDecimal;
 public class ProcessJobStartedBody {
     private String equipmentName;
     private String portName;
+    private String lotName;
+    private String lotGroupName;
+    private String itemName;
     private String carrierName;
-    private String productionTaskId;
+    private String productionOrderId;
     private String recipeName;
     private String orderId;
     private String orderLineNumber;
     private BigDecimal quantity;
-    private String mngKey;
-    private String lotName;
-    private String itemName;
+
 
 
 }

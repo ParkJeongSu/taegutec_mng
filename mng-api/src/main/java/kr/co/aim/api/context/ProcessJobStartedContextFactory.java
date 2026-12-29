@@ -30,15 +30,13 @@ public class ProcessJobStartedContextFactory {
         String equipmentName = body.getEquipmentName();
         String portName = body.getPortName();
         String carrierName = body.getCarrierName();
-        String mngKeyName =  body.getMngKey();
-        String productionTaskId = body.getProductionTaskId();
+        String productionOrderId = body.getProductionOrderId();
         String recipeName = body.getRecipeName();
         String orderId = body.getOrderId();
         String orderLineNumber = body.getOrderLineNumber();
         BigDecimal quantity = body.getQuantity();
         String lotName = body.getLotName();
         String itemName = body.getItemName();
-        Long mngkey =  Long.parseLong(mngKeyName);
 
         // 2. Equipment 및 EquipmentDef 조회
         Optional<EquipmentDef> optionalEquipmentDef = equipmentDefRepository.findByEquipmentName(equipmentName);
@@ -70,16 +68,15 @@ public class ProcessJobStartedContextFactory {
         }
         Port port = optionalPort.get();
 
-        List<Lot> lotList = lotRepository.findByMngKey(mngkey);
-        if( ObjectUtils.isEmpty(lotList)){
-            log.error("Lot not found: {}", mngkey);
+        Optional<Lot> optionalLot = lotRepository.findByLotName(lotName);
+        if (optionalLot.isEmpty()) {
             throw new IllegalArgumentException("Lot not found");
         }
-        Lot lot = lotList.get(0);
+        Lot lot = optionalLot.get();
 
-        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(Long.parseLong(productionTaskId));
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(Long.parseLong(productionOrderId));
         if (optionalProductionOrder.isEmpty()) {
-            log.error("ProductionOrder not found: {}", productionTaskId);
+            log.error("ProductionOrder not found: {}", productionOrderId);
             throw new IllegalArgumentException("ProductionOrder not found");
         }
         ProductionOrder productionOrder = optionalProductionOrder.get();

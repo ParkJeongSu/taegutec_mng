@@ -71,12 +71,9 @@ public class NormalTypeEndedStrategy implements ProcessJobEndedStrategy {
         TransactionInfo tx = context.getTx();
         String lotName = productionOrder.getLotName();
         String itemName = productionOrder.getItemName();
-        List<MngKeyName> mngKeyNameList = context.getMngKeyNameList();
+        List<Lot> lotList = context.getLotList();
 
         // 일반 조업 설비
-        String mngKeyName = mngKeyNameList.get(0).getMngKeyName();
-        Long mngKey = Long.parseLong(mngKeyName);
-        List<Lot> lotList = lotRepository.findByMngKey(mngKey);
         if( ObjectUtils.isNotEmpty(lotList) ){
             Lot lot = lotList.get(0);
             ProcessJobEndedCommand command =
@@ -95,7 +92,6 @@ public class NormalTypeEndedStrategy implements ProcessJobEndedStrategy {
                             .productionStatus(ProductionStatus.WAIT.getValue())
                             .processStatus(ProcessStatus.COMPLETED.getValue())
                             .quantity(quantity)
-                            .mngKey(mngKey)
                             .jobEndTime(tx.eventTime())
                             .build();
             lot.processJobEnded(command);

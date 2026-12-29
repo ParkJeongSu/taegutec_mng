@@ -15,6 +15,7 @@ public enum MessageList {
     RECIPE_REQUEST("RecipeRequest"),
     RECIPE_REPLY("RecipeReply"),
     RECIPE_CHANGED_REQUEST("RecipeChangedRequest"),
+    RECIPE_CHANGED_COMPLETED("RecipeChangedCompleted"),
     RECIPE_CHANGED_REPLY("RecipeChangedReply"),
     ZONE_REQUEST("ZoneRequest"),
     ZONE_REPLY("ZoneReply"),

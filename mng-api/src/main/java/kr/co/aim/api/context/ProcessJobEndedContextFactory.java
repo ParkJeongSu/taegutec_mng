@@ -1,7 +1,7 @@
 package kr.co.aim.api.context;
 
 import kr.co.aim.api.service.*;
-import kr.co.aim.common.format.MngKeyName;
+import kr.co.aim.common.format.LotName;
 import kr.co.aim.common.format.ProcessJobEndedBody;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.model.*;
@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,19 +25,26 @@ public class ProcessJobEndedContextFactory {
     private final PortDefRepository portDefRepository;
     private final PortRepository portRepository;
     private final ProductionOrderRepository productionOrderRepository;
+    private final LotRepository lotRepository;
 
     public ProcessJobEndedContext createContext(TransactionInfo tx, ProcessJobEndedBody body) {
         String equipmentName = body.getEquipmentName();
         String portName = body.getPortName();
         String carrierName = body.getCarrierName();
-        List<MngKeyName> mngKeyNameList =  body.getMngKeyList();
-        String productionTaskId = body.getProductionTaskId();
+        List<LotName> lotNameList =  body.getLotNameList();
+        String productionOrderId = body.getProductionOrderId();
         String recipeName = body.getRecipeName();
         String orderId = body.getOrderId();
         String orderLineNumber = body.getOrderLineNumber();
         BigDecimal quantity = body.getQuantity();
-        String lotName = body.getLotName();
         String itemName = body.getItemName();
+        List<Lot> lotList = new ArrayList<>();
+
+        for(LotName lotName : lotNameList){
+            String name = lotName.getLotName();
+            Optional<Lot> optionalLot = lotRepository.findByLotName(name);
+            optionalLot.ifPresent(lotList::add);
+        }
 
 
         // 2. Equipment 및 EquipmentDef 조회
@@ -69,17 +77,9 @@ public class ProcessJobEndedContextFactory {
         }
         Port port = optionalPort.get();
 
-        // TODO: MNGKEY 이부분 해결하기
-//        List<Lot> lotList = lotService.findByMngKey(mngkey);
-//        if( ObjectUtils.isEmpty(lotList)){
-//            log.error("Lot not found: {}", mngkey);
-//            throw new IllegalArgumentException("Lot not found");
-//        }
-//        Lot lot = lotList.get(0);
-
-        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(Long.parseLong(productionTaskId));
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(Long.parseLong(productionOrderId));
         if (optionalProductionOrder.isEmpty()) {
-            log.error("ProductionOrder not found: {}", productionTaskId);
+            log.error("ProductionOrder not found: {}", productionOrderId);
             throw new IllegalArgumentException("ProductionOrder not found");
         }
         ProductionOrder productionOrder = optionalProductionOrder.get();
@@ -91,7 +91,8 @@ public class ProcessJobEndedContextFactory {
                 .equipment(equipment)
                 .portDef(portDef)
                 .port(port)
-                //.lot(lot)
+                .lotNameList(lotNameList)
+                .lotList(lotList)
                 .productionOrder(productionOrder)
                 .carrierName(carrierName)
                 .recipeName(recipeName)

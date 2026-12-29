@@ -53,6 +53,8 @@ public class ReductionInputTypeStrategy implements DownloadStrategy {
         Lot lot = optionalLot.get();
 
         if(lot.getSeq()==1){
+            //TODO : 리덕션 설비 최초 오더 투입시에만 RECIPE 정보를 요청
+            //TODO : 이거 SEQ로 하면 너무 위험함 PRODUCTION_ORDER의 상태값을 보고 보내도록 수정
             String transactionId = FormatUtils.getTransactionId(context.getTx().eventTime());
 
             BaseMessage<RecipeRequestBody> mantiRequestMessage = new BaseMessage<>();
