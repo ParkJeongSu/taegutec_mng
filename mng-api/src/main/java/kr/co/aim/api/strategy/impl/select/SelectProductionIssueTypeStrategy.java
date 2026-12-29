@@ -1,6 +1,5 @@
 package kr.co.aim.api.strategy.impl.select;
 
-import kr.co.aim.api.service.LotService;
 import kr.co.aim.api.strategy.SelectStrategy;
 import kr.co.aim.common.enums.ProductionOrderType;
 import kr.co.aim.domain.model.Lot;
@@ -25,6 +24,6 @@ public class SelectProductionIssueTypeStrategy implements SelectStrategy {
 
     @Override
     public List<Lot> selectAvailableCarrier(ProductionOrder productionOrder) {
-        return lotRepository.findByLotName(productionOrder.getMaterialLotName());
+        return lotRepository.findByLotGroupName(productionOrder.getMaterialLotName());
     }
 }

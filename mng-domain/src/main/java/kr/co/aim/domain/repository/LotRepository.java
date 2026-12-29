@@ -21,6 +21,7 @@ public interface LotRepository {
     List<Lot> findByLotNameAndProductionStatusNot(String lotName, String productionStatus);
     Optional<Lot> findByLotNameAndCarrierName(String lotName,String carrierName);
     Optional<Lot> findByCarrierName(String carrierName);
+    List<Lot> findByLotGroupName(String lotGroupName);
     List<Lot> findAllByCarrierName(String carrierName);
     List<Lot> findByOrderIdAndOrderLineNumber(String orderId, String orderLineNumber);
     List<Lot> findByMngKey(Long mngKey);

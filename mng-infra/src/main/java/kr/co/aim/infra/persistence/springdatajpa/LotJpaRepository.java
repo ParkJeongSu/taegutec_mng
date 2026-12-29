@@ -1,5 +1,6 @@
 package kr.co.aim.infra.persistence.springdatajpa;
 
+import kr.co.aim.domain.model.Lot;
 import kr.co.aim.infra.persistence.entity.LotEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,7 +14,7 @@ public interface LotJpaRepository extends JpaRepository<LotEntity, Long> {
     Optional<LotEntity> findByLotName(String lotName);
 
     List<LotEntity> findByLotNameAndProductionStatusNot(String lotName, String productionStatus);
-
+    List<LotEntity> findByLotGroupName(String lotGroupName);
     Optional<LotEntity> findByLotNameAndCarrierName(String lotName,String carrierName);
     Optional<LotEntity> findByCarrierName(String carrierName);
     List<LotEntity> findAllByCarrierName(String carrierName);

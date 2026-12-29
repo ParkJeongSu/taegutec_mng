@@ -113,6 +113,11 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
+    public List<Lot> findByLotGroupName(String lotGroupName) {
+        return jpaRepository.findByLotGroupName(lotGroupName).stream().map(mapper::toDomain).collect(Collectors.toList());
+    }
+
+    @Override
     public List<Lot> findAllByCarrierName(String carrierName) {
         return jpaRepository.findAllByCarrierName(carrierName).stream().map(mapper::toDomain).collect(Collectors.toList());
     }
