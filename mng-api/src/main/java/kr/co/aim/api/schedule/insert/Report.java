@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.insert;
 
 import kr.co.aim.api.service.IfEventQueueService;
 import kr.co.aim.common.Utils.FormatUtils;
@@ -26,17 +26,17 @@ import java.util.*;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertReportScheduler {
+public class Report {
 
     private final IfEventQueueService ifEventQueueService;
     private final RabbitTemplate rabbitTemplate;
     private final JsonUtils jsonUtils;
 
     @Scheduled(fixedRate = 1000)
-    @SchedulerLock(name = "insertReportH2Trans",
+    @SchedulerLock(name = "report",
             lockAtMostFor = "PT10S",
             lockAtLeastFor = "PT0.9S")
-    public void insertReportH2Trans() {
+    public void report() {
 
         // 1단계 : EventQueue 조회 후 PROCESSING 상태로 변경
         List<IfEventQueue> ifEventQueues = ifEventQueueService.findByIfStatusOrderByCreateTimeAscAndToProcessing(IfEventQueueState.READY.getValue());

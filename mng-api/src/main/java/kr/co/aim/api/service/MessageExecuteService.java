@@ -1503,6 +1503,111 @@ public class MessageExecuteService {
     /**
      * 설비의 communicationState 를 보고 받음
      * 1. 설비 데이터 조회
+     * 2. 설비에 묶여있는 p.o 조회
+     * 3. 해당 p.o가 종료상태라면 equipment 에서 제거후 history
+     * @param message 받은 메시지
+     */
+    @Transactional(value = "mssqlTransactionManager")
+    public void equipmentCompletedCheck(BaseMessage<EquipmentCompletedCheckBody> message) {
+        String messageName = message.getMessageName();
+        String messageOwner = message.getMessageOwner();
+        String resultMessage =  message.getResultMessage();
+        TransactionInfo tx = TransactionInfo.now(messageName,messageOwner,resultMessage);
+
+        String equipmentName = message.getBody().getEquipmentName();
+
+        Optional<Equipment> optionalEquipments = equipmentRepository.findByEquipmentName(equipmentName);
+
+        if(optionalEquipments.isEmpty()){
+            throw new RuntimeException("equipment not found");
+        }
+        Equipment equipment = optionalEquipments.get();
+        if( ObjectUtils.isEmpty(equipment.getProductionOrderId())){
+            return;
+        }
+
+        Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(equipment.getProductionOrderId());
+        if(optionalProductionOrder.isEmpty()){
+            return;
+        }
+        ProductionOrder productionOrder = optionalProductionOrder.get();
+
+        if(StringUtils.equals(ProductionOrderState.COMPLETED.getValue(),productionOrder.getProductionOrderState())){
+            EquipmentProcessCompletedCommand command =
+                    EquipmentProcessCompletedCommand
+                            .builder()
+                            .equipmentName(equipmentName)
+                            .transactionInfo(tx)
+                            .build();
+            equipment.processCompleted(command);
+            equipment = equipmentRepository.save(equipment);
+            EquipmentHistoryEntity equipmentHistoryEntity = equipmentMapper.toHistoryEntity(equipment);
+            historyService.saveHistory(equipmentHistoryEntity);
+        }
+    }
+
+    /**
+     * 설비의 communicationState 를 보고 받음
+     * 1. 설비 데이터 조회
+     * 2. 설비에 진행할수 있는 order 조회 FIFO
+     * 3. COMPLETED 상태가 아닌 첫번째 ORDER에 대해서 할당 하지만 첫번째 오더가 ALLOCATE_COMPLETED 상태일때만
+     * @param message 받은 메시지
+     */
+    @Transactional(value = "mssqlTransactionManager")
+    public void equipmentAssign(BaseMessage<EquipmentAssignBody> message) {
+        String messageName = message.getMessageName();
+        String messageOwner = message.getMessageOwner();
+        String resultMessage =  message.getResultMessage();
+        TransactionInfo tx = TransactionInfo.now(messageName,messageOwner,resultMessage);
+
+        String equipmentName = message.getBody().getEquipmentName();
+
+        Optional<Equipment> optionalEquipments = equipmentRepository.findByEquipmentName(equipmentName);
+
+        if(optionalEquipments.isEmpty()){
+            throw new RuntimeException("equipment not found");
+        }
+        Equipment equipment = optionalEquipments.get();
+        if( ObjectUtils.isNotEmpty(equipment.getProductionOrderId())){
+            return;
+        }
+
+        List<String> productionOrderState = new ArrayList<>();
+        productionOrderState.add(ProductionOrderState.CREATED.getValue());
+        productionOrderState.add(ProductionOrderState.ACCEPTED.getValue());
+        productionOrderState.add(ProductionOrderState.PROCESS_REQUEST.getValue());
+        productionOrderState.add(ProductionOrderState.ALLOCATED.getValue());
+        //productionOrderState.add(ProductionOrderState.ASSIGNED.getValue());
+        //productionOrderState.add(ProductionOrderState.RELEASED.getValue());
+
+        // ORDER 조회 BY EQUIPMENT_NAME PRODUCTION_ORDER_STATE 는 COMPLETED 가 아닌  FIFO
+        List<ProductionOrder> productionOrderList =
+                productionOrderRepository.findByEquipmentNameAndProductionOrderStateInOrderByCreateTimeAsc(
+                        equipment.getEquipmentName(),
+                        productionOrderState
+                );
+        if(productionOrderList.isEmpty()){
+            return;
+        }
+        ProductionOrder productionOrder = productionOrderList.get(0);
+
+        if(StringUtils.equals(ProductionOrderState.ALLOCATED.getValue(),productionOrder.getProductionOrderState())){
+            EquipmentOrderAssignCommand command =
+                    EquipmentOrderAssignCommand
+                            .builder()
+                            .equipmentName(equipmentName)
+                            .transactionInfo(tx)
+                            .build();
+            equipment.orderAssign(command);
+            equipment = equipmentRepository.save(equipment);
+            EquipmentHistoryEntity equipmentHistoryEntity = equipmentMapper.toHistoryEntity(equipment);
+            historyService.saveHistory(equipmentHistoryEntity);
+        }
+    }
+
+    /**
+     * 설비의 communicationState 를 보고 받음
+     * 1. 설비 데이터 조회
      * 2. 설비의 상태 변경 < 이건 좀 고민
      * 3. history 생성
      * @param message 받은 메시지

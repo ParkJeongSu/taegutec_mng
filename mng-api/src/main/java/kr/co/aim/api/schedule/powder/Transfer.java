@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.service.*;
@@ -39,7 +39,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "powder")
-public class PowderTransferScheduler {
+public class Transfer {
 
     private final PowderExternalInterfaceService powderExternalInterfaceService;
     private final ProductionOrderService productionOrderService;
@@ -49,10 +49,10 @@ public class PowderTransferScheduler {
     private final JsonUtils jsonUtils;
 
     @Scheduled(fixedRate = 1000)
-    @SchedulerLock(name = "powderOrderDB2ToMSSQL",
+    @SchedulerLock(name = "transfer",
             lockAtMostFor = "PT10S",
             lockAtLeastFor = "PT0.9S") // 1초 주기에 맞춰 잠금이 풀리도록 0.9초 설정
-    public void powderOrderDB2ToMSSQL() {
+    public void transfer() {
         // 1단계 DB2에서 idocList를 가져온다. (DB2 트랜잭션)
 
         // 값이 존재한다면, 반복문 그리고 try catch 문

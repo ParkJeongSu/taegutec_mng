@@ -78,10 +78,14 @@ public class ProcessUnpackingTypeStrategy implements ProductionOrderProcessStrat
         }
 
         // 4. DP 서비스를 통한 캐리어 최적 조합 선택
-        List<Lot> selectedMappings = carrierSelectionService.selectBestCarriers(
-                availableMappings,
-                productionOrder.getPlanQuantity(),
-                toleranceVal
+//        List<Lot> selectedMappings = carrierSelectionService.selectBestCarriers(
+//                availableMappings,
+//                productionOrder.getPlanQuantity(),
+//                toleranceVal
+//        );
+
+        List<Lot> selectedMappings = carrierSelectionService.selectBestCarriersByGalQuantity(
+                availableMappings,productionOrder.getPlanQuantity()
         );
 
         // 5. 선택된 캐리어 및 오더 상태 변경
@@ -105,7 +109,10 @@ public class ProcessUnpackingTypeStrategy implements ProductionOrderProcessStrat
             }
 
             // ProductionOrder 상태를 ALLOCATED로 변경
-            Optional<ProductionOrder> optionalProductionOrder = productionOrderService.updateOrderState(transactionInfo,productionOrder.getId(), ProductionOrderState.PROCESS_COMPLETED.getValue());
+            Optional<ProductionOrder> optionalProductionOrder =
+                    productionOrderService.updateOrderState(
+                            transactionInfo,productionOrder.getId(),
+                            ProductionOrderState.ALLOCATED.getValue());
 
             log.info("Successfully allocated {} carriers for ProductionOrder ID: {}", selectedMappings.size(), productionOrder.getId());
         } else {

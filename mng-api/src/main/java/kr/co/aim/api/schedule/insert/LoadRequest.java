@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.insert;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.service.PortService;
@@ -17,7 +17,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +26,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Profile({"scheduler"})
 @ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertLoadRequestScheduler {
+public class LoadRequest {
 
     private final RabbitTemplate rabbitTemplate;
     private final ObjectMapper objectMapper;
@@ -41,10 +40,10 @@ public class InsertLoadRequestScheduler {
      *
      * */
     @Scheduled(fixedDelay = 5000) // 60초마다 실행
-    @SchedulerLock(name = "insertLoadRequestScheduler",
+    @SchedulerLock(name = "loadRequest",
             lockAtMostFor = "PT2M",     // 작업 최장 소요시간 + 버퍼
             lockAtLeastFor = "PT5S")    // 최소 간격(선택)
-    public void insertLoadRequestScheduler() {
+    public void loadRequest() {
 
         List<String> detailPortTypes = new ArrayList<>();
         detailPortTypes.add(DetailPortType.CRANE_OUT_PND.getValue());

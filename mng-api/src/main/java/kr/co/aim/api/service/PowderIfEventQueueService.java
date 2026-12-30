@@ -625,80 +625,84 @@ public class PowderIfEventQueueService implements FactoryIfEventQueueStrategy {
         if(StringUtils.equals(ProductionOrderType.MATERIAL_INBOUND.getValue(),productionOrder.getProductionOrderType())){
             // 원자재 입고에 대해서만 완료 로직 수행 아닌 경우
             // 그냥 ifEventQueueDtoList 반환
+            String eventType = GALProductionStatus.PALLET_LOAD_COMPLETED_TO_WAREHOUSE.name();
+            String transactionCode = GALProductionStatus.PALLET_LOAD_COMPLETED_TO_WAREHOUSE.getValue();;
+
+            IfEventQueueDto dto = IfEventQueueDto
+                    .builder()
+                    .productionOrderId(productionOrder.getId().toString())
+                    .messageName(messageName)
+                    .eventType(eventType)
+                    .transactionCode(transactionCode)
+                    .idocId(productionOrder.getIdocId().toString())
+                    .orderId(productionOrder.getOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .quantity(productionOrder.getPlanQuantity())
+                    .orderType(productionOrder.getProductionOrderType())
+                    .galKey(productionOrder.getGalKey())
+                    .lotName(productionOrder.getLotName())
+                    .itemName(productionOrder.getItemName())
+                    .resultStatus("")
+                    .errorReason("")
+                    .build();
+
+            ifEventQueueDtoList.add(dto);
+
+            if(
+                    productionOrder.getPlanQuantity() != null
+                    && productionOrder.getEndedQuantity() != null
+                    && productionOrder.getEndedQuantity().compareTo(productionOrder.getPlanQuantity()) >= 0
+            ){
+                eventType = GALProductionStatus.ORDER_LINE_NO_COMPLETED.name();
+                transactionCode = GALProductionStatus.ORDER_LINE_NO_COMPLETED.getValue();
+
+                dto = IfEventQueueDto
+                        .builder()
+                        .productionOrderId(productionOrder.getId().toString())
+                        .messageName(messageName)
+                        .eventType(eventType)
+                        .transactionCode(transactionCode)
+                        .idocId(productionOrder.getIdocId().toString())
+                        .orderId(productionOrder.getOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .quantity(productionOrder.getPlanQuantity())
+                        .orderType(productionOrder.getProductionOrderType())
+                        .galKey(productionOrder.getGalKey())
+                        .lotName(productionOrder.getLotName())
+                        .itemName(productionOrder.getItemName())
+                        .resultStatus("")
+                        .errorReason("")
+                        .build();
+
+                ifEventQueueDtoList.add(dto);
+
+                eventType = GALProductionStatus.ORDER_COMPLETED.name();
+                transactionCode = GALProductionStatus.ORDER_COMPLETED.getValue();
+
+                dto = IfEventQueueDto
+                        .builder()
+                        .productionOrderId(productionOrder.getId().toString())
+                        .messageName(messageName)
+                        .eventType(eventType)
+                        .transactionCode(transactionCode)
+                        .idocId(productionOrder.getIdocId().toString())
+                        .orderId(productionOrder.getOrderId())
+                        .orderLineNumber(productionOrder.getOrderLineNumber())
+                        .quantity(productionOrder.getPlanQuantity())
+                        .orderType(productionOrder.getProductionOrderType())
+                        .galKey(productionOrder.getGalKey())
+                        .lotName(productionOrder.getLotName())
+                        .itemName(productionOrder.getItemName())
+                        .resultStatus("")
+                        .errorReason("")
+                        .build();
+
+                ifEventQueueDtoList.add(dto);
+            }
+            return ifEventQueueDtoList;
         }
         else{
             return ifEventQueueDtoList;
         }
-
-        String eventType = GALProductionStatus.PALLET_LOAD_COMPLETED_TO_WAREHOUSE.name();
-        String transactionCode = GALProductionStatus.PALLET_LOAD_COMPLETED_TO_WAREHOUSE.getValue();;
-
-        IfEventQueueDto dto = IfEventQueueDto
-                .builder()
-                .productionOrderId(productionOrder.getId().toString())
-                .messageName(messageName)
-                .eventType(eventType)
-                .transactionCode(transactionCode)
-                .idocId(productionOrder.getIdocId().toString())
-                .orderId(productionOrder.getOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .quantity(productionOrder.getPlanQuantity())
-                .orderType(productionOrder.getProductionOrderType())
-                .galKey(productionOrder.getGalKey())
-                .lotName(productionOrder.getLotName())
-                .itemName(productionOrder.getItemName())
-                .resultStatus("")
-                .errorReason("")
-                .build();
-
-        ifEventQueueDtoList.add(dto);
-
-        eventType = GALProductionStatus.ORDER_LINE_NO_COMPLETED.name();
-        transactionCode = GALProductionStatus.ORDER_LINE_NO_COMPLETED.getValue();
-
-        dto = IfEventQueueDto
-                .builder()
-                .productionOrderId(productionOrder.getId().toString())
-                .messageName(messageName)
-                .eventType(eventType)
-                .transactionCode(transactionCode)
-                .idocId(productionOrder.getIdocId().toString())
-                .orderId(productionOrder.getOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .quantity(productionOrder.getPlanQuantity())
-                .orderType(productionOrder.getProductionOrderType())
-                .galKey(productionOrder.getGalKey())
-                .lotName(productionOrder.getLotName())
-                .itemName(productionOrder.getItemName())
-                .resultStatus("")
-                .errorReason("")
-                .build();
-
-        ifEventQueueDtoList.add(dto);
-
-        eventType = GALProductionStatus.ORDER_COMPLETED.name();
-        transactionCode = GALProductionStatus.ORDER_COMPLETED.getValue();
-
-        dto = IfEventQueueDto
-                .builder()
-                .productionOrderId(productionOrder.getId().toString())
-                .messageName(messageName)
-                .eventType(eventType)
-                .transactionCode(transactionCode)
-                .idocId(productionOrder.getIdocId().toString())
-                .orderId(productionOrder.getOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .quantity(productionOrder.getPlanQuantity())
-                .orderType(productionOrder.getProductionOrderType())
-                .galKey(productionOrder.getGalKey())
-                .lotName(productionOrder.getLotName())
-                .itemName(productionOrder.getItemName())
-                .resultStatus("")
-                .errorReason("")
-                .build();
-
-        ifEventQueueDtoList.add(dto);
-
-        return ifEventQueueDtoList;
     }
 }

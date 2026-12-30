@@ -6,11 +6,9 @@ import kr.co.aim.common.Utils.TsidUtils;
 import kr.co.aim.common.handler.HasTransactionInfo;
 import kr.co.aim.domain.command.*;
 import lombok.*;
-import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Objects;
 import java.util.Optional;
 
 @Setter
@@ -58,7 +56,7 @@ public class Lot implements HasTransactionInfo {
     private String eventComment;
 
     public static Lot create(LotCreateCommand command) {
-        return Lot.builder()
+        Lot.LotBuilder builder = Lot.builder()
                 .id(TsidUtils.nextId())
                 .lotName(command.getLotName())
                 .carrierName(command.getCarrierName())
@@ -86,106 +84,143 @@ public class Lot implements HasTransactionInfo {
                 .rrnRequestTime(command.getRrnRequestTime())
                 .rrnReplyTime(command.getRrnReplyTime())
                 .holdState(command.getHoldState())
-                .reasonCode(command.getReasonCode())
-                .eventName(command.getTransactionInfo().eventName())
-                .eventTime(command.getTransactionInfo().eventTime())
-                .eventUser(command.getTransactionInfo().eventUser())
-                .eventComment(command.getTransactionInfo().eventComment())
-                .build();
+                .reasonCode(command.getReasonCode());
+
+        if (command.getTransactionInfo() != null) {
+            builder.eventName(command.getTransactionInfo().eventName())
+                    .eventTime(command.getTransactionInfo().eventTime())
+                    .eventUser(command.getTransactionInfo().eventUser())
+                    .eventComment(command.getTransactionInfo().eventComment());
+        }
+        return builder.build();
     }
 
-    public void ship(LotShipCommand command){
-        this.apply(command.getTransactionInfo());
+    public void ship(LotShipCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setProductionStatus(ProductionStatus.SHIPPED.getValue());
     }
-    public void unShip(LotUnShipCommand command){
-        this.apply(command.getTransactionInfo());
+
+    public void unShip(LotUnShipCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setProductionStatus(ProductionStatus.PACKED.getValue());
     }
 
-    public void hold(LotHoldCommand command){
-        this.apply(command.getTransactionInfo());
+    public void hold(LotHoldCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setHoldState(HoldState.ON_HOLD.getValue());
     }
-    public void releaseHold(LotHoldReleaseCommand command){
-        this.apply(command.getTransactionInfo());
+
+    public void releaseHold(LotHoldReleaseCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setHoldState(HoldState.NOT_ON_HOLD.getValue());
     }
 
-    public void allocated(AllocatedCommand command){
-        this.apply(command.getTransactionInfo());
-        setOrderId(command.getOrderId());
-        setOrderLineNumber(command.getOrderLineNumber());
-        setProductionOrderId(command.getProductionOrderId());
-        setSeq(command.getSeq());
-        setProductionStatus(command.getProductionStatus());
+    public void allocated(AllocatedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        if (command.getOrderId() != null) setOrderId(command.getOrderId());
+        if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
+        if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());
+        if (command.getSeq() != null) setSeq(command.getSeq());
+        if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
     }
 
-    public void allocatedCancel(AllocatedCommand command){
-        this.apply(command.getTransactionInfo());
+    public void allocatedCancel(AllocatedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setOrderId("");
-        setOrderLineNumber(command.getOrderLineNumber());
+        if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
         setProductionOrderId(null);
         setSeq(null);
-        setProductionStatus(command.getProductionStatus());
+        if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
     }
 
-
-    public void assign(AssignCommand command){
-        this.apply(command.getTransactionInfo());
-        setCarrierName(command.getCarrierName());
-        setQuantity(command.getQuantity());
+    public void assign(AssignCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getQuantity() != null) setQuantity(command.getQuantity());
     }
 
-    public void deAssign(DeassignCommand command){
-        this.apply(command.getTransactionInfo());
+    public void deAssign(DeassignCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setCarrierName("");
     }
 
-    public void loadCompleted(LoadCompletedCommand command){
-        this.apply(command.getTransactionInfo());
+    public void loadCompleted(LoadCompletedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            // port에 도착한 시간 기록
+            if (command.getTransactionInfo().eventTime() != null) {
+                setMantiRequestTime(command.getTransactionInfo().eventTime());
+            }
+        }
         setMngKey(TsidUtils.nextId());
         setMantiRequestState(MantiRequestState.WAIT.getValue());
-        // port에 도착한 시간 기록
-        setMantiRequestTime(command.getTransactionInfo().eventTime());
         setMantiReplyTime(null);
     }
 
-    public void nextRRNReply(NextRRNReplyCommand command){
-        this.apply(command.getTransactionInfo());
-        setOrderId(command.getOrderId());
-        setOrderLineNumber(command.getOrderLineNumber());
-        setProductionOrderId(command.getProductionOrderId());
-        setSeq(command.getSeq());
+    public void nextRRNReply(NextRRNReplyCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setRrnReplyTime(command.getTransactionInfo().eventTime());
+            }
+        }
+        if (command.getOrderId() != null) setOrderId(command.getOrderId());
+        if (command.getOrderLineNumber() != null) setOrderLineNumber(command.getOrderLineNumber());
+        if (command.getProductionOrderId() != null) setProductionOrderId(command.getProductionOrderId());
+        if (command.getSeq() != null) setSeq(command.getSeq());
         setProductionStatus(ProductionStatus.WAIT.getValue());
         setProcessStatus(ProcessStatus.WAIT.getValue());
         setRrnRequestState(RRNRequestState.COMPLETED.getValue());
-        setRrnReplyTime(command.getTransactionInfo().eventTime());
-        setNextEquipmentName(command.getNextEquipmentName());
+        if (command.getNextEquipmentName() != null) setNextEquipmentName(command.getNextEquipmentName());
     }
 
-    public void recipeRely(RecipeReplyCommand command){
-        this.apply(command.getTransactionInfo());
+    public void recipeRely(RecipeReplyCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setMantiReplyTime(command.getTransactionInfo().eventTime());
+            }
+        }
         setMantiRequestState(MantiRequestState.COMPLETED.getValue());
-        setMantiReplyTime(command.getTransactionInfo().eventTime());
     }
 
-    public void recipeTimeOut(RecipeReplyCommand command){
-        this.apply(command.getTransactionInfo());
+    public void recipeTimeOut(RecipeReplyCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
         setMantiRequestState(MantiRequestState.TIMEOUT.getValue());
     }
 
-    public Optional<Lot> deAssignedAndSplit(CarrierDeassignCommand command){
-        this.apply(command.getTransactionInfo());
-        if(Objects.equals(quantity, BigDecimal.ZERO)){
+    public Optional<Lot> deAssignedAndSplit(CarrierDeassignCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+        if (quantity != null && quantity.compareTo(BigDecimal.ZERO) == 0) {
             setCarrierName(null);
             return Optional.empty();
-        }
-        else{
-            setQuantity( getQuantity().subtract(command.getQuantity()));
-            Lot newLot = Lot.builder()
+        } else {
+            if (getQuantity() != null && command.getQuantity() != null) {
+                setQuantity(getQuantity().subtract(command.getQuantity()));
+            }
+            Lot.LotBuilder newLotBuilder = Lot.builder()
                     .id(TsidUtils.nextId())
-                    .lotName(getLotName()) // TODO: NamingRule 을 이용한 신규 lot 발권 로직으로 수정
+                    .lotName(getLotName())
                     .carrierName(command.getCarrierName())
                     .oldCarrierName(getOldCarrierName())
                     .productDefName(getProductDefName())
@@ -200,32 +235,42 @@ public class Lot implements HasTransactionInfo {
                     .processStatus(ProcessStatus.WAIT.getValue())
                     .quantity(command.getQuantity())
                     .holdState(getHoldState())
-                    .reasonCode(getReasonCode())
-                    .eventName(command.getTransactionInfo().eventName())
-                    .eventTime(command.getTransactionInfo().eventTime())
-                    .eventUser(command.getTransactionInfo().eventUser())
-                    .eventComment(command.getTransactionInfo().eventComment())
-                    .build();
+                    .reasonCode(getReasonCode());
 
-            return Optional.of(newLot);
+            if (command.getTransactionInfo() != null) {
+                newLotBuilder.eventName(command.getTransactionInfo().eventName())
+                        .eventTime(command.getTransactionInfo().eventTime())
+                        .eventUser(command.getTransactionInfo().eventUser())
+                        .eventComment(command.getTransactionInfo().eventComment());
+            }
+
+            return Optional.of(newLotBuilder.build());
         }
-
     }
 
-    public void processJobStarted(ProcessJobStartedCommand command){
-        this.apply(command.getTransactionInfo());
-        setJobStartTime(command.getTransactionInfo().eventTime());
+    public void processJobStarted(ProcessJobStartedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setJobStartTime(command.getTransactionInfo().eventTime());
+            }
+        }
         setProcessStatus(ProcessStatus.RUN.getValue());
-        setProductionStatus(ObjectUtils.isEmpty(command.getProductionStatus()) ? getProductionStatus() : command.getProductionStatus());
+        if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
     }
 
-    public void processJobEnded(ProcessJobEndedCommand command){
-        this.apply(command.getTransactionInfo());
-        setQuantity(command.getQuantity());
-        setJobEndTime(command.getTransactionInfo().eventTime());
+    public void processJobEnded(ProcessJobEndedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setJobEndTime(command.getTransactionInfo().eventTime());
+                setRrnRequestTime(command.getTransactionInfo().eventTime());
+            }
+        }
+        if (command.getQuantity() != null) setQuantity(command.getQuantity());
+        if (command.getProductionStatus() != null) setProductionStatus(command.getProductionStatus());
         setProcessStatus(ProcessStatus.COMPLETED.getValue());
         setRrnRequestState(RRNRequestState.REQUESTED.getValue());
-        setRrnRequestTime(command.getTransactionInfo().eventTime());
         setRrnReplyTime(null);
     }
 

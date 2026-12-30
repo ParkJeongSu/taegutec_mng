@@ -127,7 +127,10 @@ public class ProcessProductionIssueTypeStrategy implements ProductionOrderProces
             }
 
             // ProductionOrder 상태를 COMPLETED로 변경
-            Optional<ProductionOrder> optionalProductionOrder = productionOrderService.updateOrderState(transactionInfo,productionOrder.getId(), ProductionOrderState.COMPLETED.getValue());
+            Optional<ProductionOrder> optionalProductionOrder =
+                    productionOrderService.updateOrderState(
+                            transactionInfo,productionOrder.getId(),
+                            ProductionOrderState.COMPLETED.getValue());
 
             log.info("Successfully allocated {} carriers for ProductionOrder ID: {}", selectedMappings.size(), productionOrder.getId());
         } else {

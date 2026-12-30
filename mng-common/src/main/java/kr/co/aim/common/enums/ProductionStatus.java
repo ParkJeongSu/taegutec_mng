@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum ProductionStatus implements MetaDataEnum {
     WAIT("WAIT"),
+    INBOUND_COMPLETED("INBOUND_COMPLETED"),
     ALLOCATED("ALLOCATED"),
     JOBEND("JOBEND"),
     CONSUMED("CONSUMED"),

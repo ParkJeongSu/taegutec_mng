@@ -12,14 +12,8 @@ import kr.co.aim.domain.command.*;
 import kr.co.aim.domain.model.*;
 import kr.co.aim.domain.model.ProductionOrder;
 import kr.co.aim.domain.repository.*;
-import kr.co.aim.infra.persistence.entity.CarrierHistoryEntity;
-import kr.co.aim.infra.persistence.entity.LotHistoryEntity;
-import kr.co.aim.infra.persistence.entity.PortHistoryEntity;
-import kr.co.aim.infra.persistence.entity.TransportJobHistoryEntity;
-import kr.co.aim.infra.persistence.mapper.CarrierMapper;
-import kr.co.aim.infra.persistence.mapper.LotMapper;
-import kr.co.aim.infra.persistence.mapper.PortMapper;
-import kr.co.aim.infra.persistence.mapper.TransportJobMapper;
+import kr.co.aim.infra.persistence.entity.*;
+import kr.co.aim.infra.persistence.mapper.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -32,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -61,6 +56,7 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
     private final ProductionOrderRepository productionOrderRepository;
     private final LotRepository lotRepository;
     private final LotMapper lotMapper;
+    private final ProductionOrderMapper productionOrderMapper;
 
 
     private final RabbitTemplate rabbitTemplate;
@@ -363,6 +359,10 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
         String carrierName = message.getBody().getCarrierName();
         String transportJobName = message.getBody().getTransportJobName();
 
+        String destinationEquipmentName = message.getBody().getDestinationEquipmentName();
+        String destinationZoneName = message.getBody().getDestinationZoneName();
+        String destinationPositionTypeName = message.getBody().getDestinationPositionTypeName();
+        String destinationPositionName = message.getBody().getDestinationPositionName();
         String actualWeight = message.getBody().getActualWeight();
         String actualZoneName = message.getBody().getDestinationZoneName();
 
@@ -383,26 +383,90 @@ public class PowderFactoryProcessService implements FactoryProcessStrategy {
             TransportJobHistoryEntity transportJobHistoryEntity = transportJobMapper.toHistoryEntity(transportJob);
             historyService.saveHistory(transportJobHistoryEntity);
 
+            // TODO: Carrier 위치 정보 수정
+            Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
+            if(optionalCarrier.isEmpty()){
+                throw new RuntimeException("Carrier not found");
+            }
+            Carrier carrier = optionalCarrier.get();
+            LocationChangedCommand locationChangedCommand =
+                    LocationChangedCommand
+                            .builder()
+                            .transactionInfo(tx)
+                            .equipmentName(destinationEquipmentName)
+                            .zoneName(destinationZoneName)
+                            .positionType(destinationPositionTypeName)
+                            .positionName(destinationPositionName)
+                            .build();
+            carrier.locationChanged(locationChangedCommand);
+            carrier = carrierRepository.save(carrier);
+            CarrierHistoryEntity carrierHistoryEntity = carrierMapper.toHistoryEntity(carrier);
+            historyService.saveHistory(carrierHistoryEntity);
+
             Long productionOrderId = null;
             if(ObjectUtils.isNotEmpty(transportJob.getOrderId())){
                 productionOrderId = Long.parseLong(transportJob.getOrderId());
                 Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById( productionOrderId );
                 if(optionalProductionOrder.isPresent()){
                     ProductionOrder productionOrder = optionalProductionOrder.get();
-                    // powder EventQueue
-                    try{
-                        PowderEventQueueReportVo powderEventQueueReportVo
-                                = PowderEventQueueReportVo
-                                .builder()
-                                .messageName(messageName)
-                                .productionOrder(productionOrder)
-                                .carrierName(carrierName)
-                                .tx(tx)
-                                .build();
-                        factoryIfEventQueueStrategy.enqueueIfEventQueue(powderEventQueueReportVo);
-                    }
-                    catch(Exception e){
-                        log.error("EventQueue enqueue error",e);
+                    // Release 수량 증가 후 업데이트
+                    // 원자재 입고 오더인 경우, 수량 증가
+                    if(StringUtils.equals(ProductionOrderType.MATERIAL_INBOUND.getValue(),productionOrder.getProductionOrderType())){
+                        try {
+                            Optional<Lot> optionalLot = lotRepository.findByCarrierName( carrierName );
+                            if(optionalLot.isEmpty()){
+                                throw new RuntimeException("Not Found Lot");
+                            }
+                            Lot lot = optionalLot.get();
+                            ProcessJobEndedCommand processJobEndedCommand =
+                                    ProcessJobEndedCommand
+                                            .builder()
+                                            .transactionInfo(tx)
+                                            .carrierName(carrierName)
+                                            .orderId(productionOrder.getOrderId())
+                                            .orderLineNumber(productionOrder.getOrderLineNumber())
+                                            .productionOrderId(lot.getProductionOrderId())
+                                            .productionStatus(ProductionStatus.INBOUND_COMPLETED.getValue())
+                                            .processStatus(ProcessStatus.COMPLETED.getValue())
+                                            .quantity(lot.getQuantity())
+                                            .jobEndTime(tx.eventTime())
+                                            .build();
+                            lot.processJobEnded(processJobEndedCommand);
+                            lot = lotRepository.save(lot);
+                            LotHistoryEntity lotHistoryEntity = lotMapper.toHistoryEntity(lot);
+                            historyService.saveHistory(lotHistoryEntity);
+
+                            TransportJobCompletedCommand transportJobCompletedCommand
+                                    =
+                                    TransportJobCompletedCommand
+                                            .builder()
+                                            .transactionInfo(tx)
+                                            .lotName(lot.getLotName())
+                                            .carrierName(carrierName)
+                                            .quantity(lot.getQuantity())
+                                            .build();
+                            productionOrder.transportJobCompleted(transportJobCompletedCommand);
+                            productionOrder = productionOrderRepository.save(productionOrder);
+                            ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(productionOrder);
+                            historyService.saveHistory(historyEntity);
+                            // powder EventQueue
+                            try{
+                                PowderEventQueueReportVo powderEventQueueReportVo
+                                        = PowderEventQueueReportVo
+                                        .builder()
+                                        .messageName(messageName)
+                                        .productionOrder(productionOrder)
+                                        .carrierName(carrierName)
+                                        .tx(tx)
+                                        .build();
+                                factoryIfEventQueueStrategy.enqueueIfEventQueue(powderEventQueueReportVo);
+                            }
+                            catch(Exception e){
+                                log.error("EventQueue enqueue error",e);
+                            }
+                        } catch (Exception e) {
+                            log.error("Lot or ProductionOrder Error",e);
+                        }
                     }
                 }
             }

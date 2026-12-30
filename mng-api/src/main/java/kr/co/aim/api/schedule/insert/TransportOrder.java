@@ -1,9 +1,8 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.insert;
 
 import kr.co.aim.api.service.TransportOrderDispatcherService;
 import kr.co.aim.common.enums.TransportOrderStatus;
 import kr.co.aim.common.enums.TransportOrderType;
-import kr.co.aim.domain.model.TransportOrder;
 import kr.co.aim.domain.repository.TransportOrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +24,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Profile({"scheduler"})
 @ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertTransportOrderScheduler {
+public class TransportOrder {
 
     private final TransportOrderRepository transportOrderRepository;
     private final TransportOrderDispatcherService transportOrderDispatcherService;
@@ -35,11 +34,11 @@ public class InsertTransportOrderScheduler {
 
     @Scheduled(fixedDelay = 1000)
     @SchedulerLock(
-            name = "insertTransportOrderRequest",
+            name = "transportOrder",
             lockAtMostFor = "PT1M",
             lockAtLeastFor = "PT0.9S"
     )
-    public void insertTransportOrderRequest() {
+    public void transportOrder() {
         List<String> transportTypes = List.of(
                 TransportOrderType.INBOUND.getValue(),
                 TransportOrderType.OUTBOUND.getValue(),
@@ -47,7 +46,7 @@ public class InsertTransportOrderScheduler {
         );
 
         // 1. PK 오름차순(id ASC)으로 정렬하여 최대 50건 조회
-        List<TransportOrder> transportOrders = transportOrderRepository.findPendingOrders(
+        List<kr.co.aim.domain.model.TransportOrder> transportOrders = transportOrderRepository.findPendingOrders(
                 transportTypes,
                 TransportOrderStatus.CREATED.getValue(),
                 MAX_RETRY_COUNT,
@@ -62,7 +61,7 @@ public class InsertTransportOrderScheduler {
         Set<String> processedCarriers = new HashSet<>();
 
         // 2. 단일 루프 순차 처리
-        for (TransportOrder transportOrder : transportOrders) {
+        for (kr.co.aim.domain.model.TransportOrder transportOrder : transportOrders) {
             String carrierName = transportOrder.getCarrierName();
 
             // 동일 캐리어가 이번 배치에서 이미 처리된 경우 -> 중복 건으로 REJECTED 처리 후 스킵

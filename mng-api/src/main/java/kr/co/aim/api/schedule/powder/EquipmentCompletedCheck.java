@@ -1,16 +1,15 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import kr.co.aim.api.service.PortService;
 import kr.co.aim.common.Utils.FormatUtils;
 import kr.co.aim.common.Utils.JsonUtils;
 import kr.co.aim.common.enums.MessageList;
-import kr.co.aim.common.enums.PortTransportState;
 import kr.co.aim.common.enums.ResultCode;
 import kr.co.aim.common.enums.SystemName;
-import kr.co.aim.common.format.LoadRequestBody;
+import kr.co.aim.common.format.EquipmentCompletedCheckBody;
 import kr.co.aim.common.format.request.BaseMessage;
-import kr.co.aim.domain.model.Port;
+import kr.co.aim.domain.model.Equipment;
+import kr.co.aim.domain.repository.EquipmentRepository;
 import kr.co.aim.infra.config.RabbitConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,16 +23,16 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-//@Component
+@Component
 @Slf4j
 @RequiredArgsConstructor
 @Profile({"scheduler"})
-@ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertUnLoadRequestScheduler {
+@ConditionalOnProperty(name = "factory.type", havingValue = "powder")
+public class EquipmentCompletedCheck {
 
     private final RabbitTemplate rabbitTemplate;
     private final ObjectMapper objectMapper;
-    private final PortService portService;
+    private final EquipmentRepository equipmentRepository;
     private final JsonUtils jsonUtils;
 
     /*
@@ -43,16 +42,18 @@ public class InsertUnLoadRequestScheduler {
      *
      * */
     @Scheduled(fixedDelay = 5000) // 60초마다 실행
-    @SchedulerLock(name = "unLoadRequest",
+    @SchedulerLock(name = "equipmentCompletedCheck",
             lockAtMostFor = "PT2M",     // 작업 최장 소요시간 + 버퍼
             lockAtLeastFor = "PT5S")    // 최소 간격(선택)
-    public void unLoadRequest() {
+    public void equipmentCompletedCheck() {
 
-        List<Port> portList = portService.findByTransportState(PortTransportState.READY_TO_UNLOAD.getValue());
-        if(CollectionUtils.isNotEmpty(portList)){
-            for(Port port : portList){
+        List<Equipment> equipmentList = equipmentRepository.findAll();
+        if(CollectionUtils.isNotEmpty(equipmentList)){
+            for(Equipment equipment : equipmentList){
                 String transactionId = FormatUtils.generateTransactionId();
-                BaseMessage<LoadRequestBody> request = new BaseMessage<>();
+                BaseMessage<EquipmentCompletedCheckBody> request = new BaseMessage<>();
+
+                request.setMessageName(MessageList.EQUIPMENT_COMPLETED_CHECK.getMessageName());
                 request.setTransactionId(transactionId);
                 request.setMessageFrom(SystemName.MNG.getValue());
                 request.setMessageOwner(SystemName.MNG.getValue());
@@ -60,10 +61,8 @@ public class InsertUnLoadRequestScheduler {
                 request.setEventTime(transactionId);
                 request.setResultMessage("");
                 request.setResultCode(ResultCode.OK.getValue());
-                request.setMessageName(MessageList.UNLOAD_REQUEST.getMessageName());
-                LoadRequestBody body = LoadRequestBody.builder()
-                        .equipmentName(port.getEquipmentName())
-                        .portName(port.getPortName())
+                EquipmentCompletedCheckBody body = EquipmentCompletedCheckBody.builder()
+                        .equipmentName(equipment.getEquipmentName())
                         .build();
                 request.setBody(body);
 

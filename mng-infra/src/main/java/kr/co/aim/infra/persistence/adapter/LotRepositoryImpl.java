@@ -25,6 +25,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
 
@@ -289,8 +290,8 @@ public class LotRepositoryImpl implements LotRepository {
     }
 
     @Override
-    public List<Lot> findLotForUnpacking(String lotName, String carrierType) {
-        return jpaRepository.findLotForUnpacking(lotName,carrierType).stream().map(mapper::toDomain).collect(Collectors.toList());
+    public List<Lot> findLotForUnpacking(String lotGroupName, String productionStatus, String carrierType) {
+        return jpaRepository.findLotForUnpacking(lotGroupName,productionStatus,carrierType).stream().map(mapper::toDomain).collect(Collectors.toList());
     }
 
     private OrderSpecifier<?>[] getOrderSpecifiers(Sort sort) {

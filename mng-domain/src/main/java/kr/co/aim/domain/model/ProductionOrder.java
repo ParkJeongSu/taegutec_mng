@@ -155,12 +155,38 @@ public class ProductionOrder implements HasTransactionInfo {
         }
     }
 
-    public void processJobEnded(ProcessJobEndedCommand command){
-        this.apply(command.getTransactionInfo());
-        setCarrierName(command.getCarrierName());
-        setReleasedQuantity(getReleasedQuantity().subtract(command.getQuantity()));
-        setEndedQuantity(getEndedQuantity().add(command.getQuantity()));
-        setCompleteTime(command.getTransactionInfo().eventTime());
+    public void transportJobCompleted(TransportJobCompletedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setCompleteTime(command.getTransactionInfo().eventTime());
+            }
+        }
+        if(command.getLotName()!=null) setLotName(command.getLotName());
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getQuantity() != null) {
+            if (getEndedQuantity() != null) {
+                setEndedQuantity(getEndedQuantity().add(command.getQuantity()));
+            }
+        }
+    }
+
+    public void processJobEnded(ProcessJobEndedCommand command) {
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+            if (command.getTransactionInfo().eventTime() != null) {
+                setCompleteTime(command.getTransactionInfo().eventTime());
+            }
+        }
+        if (command.getCarrierName() != null) setCarrierName(command.getCarrierName());
+        if (command.getQuantity() != null) {
+            if (getReleasedQuantity() != null) {
+                setReleasedQuantity(getReleasedQuantity().subtract(command.getQuantity()));
+            }
+            if (getEndedQuantity() != null) {
+                setEndedQuantity(getEndedQuantity().add(command.getQuantity()));
+            }
+        }
     }
 
     public ProductionOrder update(ProductionOrderUpdateCommand command) {

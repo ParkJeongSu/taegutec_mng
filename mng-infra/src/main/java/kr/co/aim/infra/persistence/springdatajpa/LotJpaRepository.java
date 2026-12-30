@@ -29,11 +29,13 @@ public interface LotJpaRepository extends JpaRepository<LotEntity, Long> {
     @Query("SELECT lc FROM LotEntity lc " +
             "JOIN CarrierEntity c ON lc.carrierName = c.carrierName " +
             "JOIN CarrierDefEntity d ON c.carrierDefName = d.carrierDefName " +
-            "WHERE lc.lotName = :lotName " +
+            "WHERE lc.lotGroupName = :lotGroupName " +
+            "AND lc.productionStatus = :productionStatus " +
             "AND d.carrierType = :carrierType "
             )
     List<LotEntity> findLotForUnpacking(
-            @Param("lotName") String lotName,
+            @Param("lotGroupName") String lotGroupName,
+            @Param("productionStatus") String productionStatus,
             @Param("carrierType") String carrierType
     );
 

@@ -20,7 +20,6 @@ public class ProcessJobEndedCommand {
     private final String carrierName;
     private final String orderId;
     private final String orderLineNumber;
-    private final String productionTaskEnd;
     private final Long productionOrderId;
     private final String productionStatus;
     private final String processStatus;

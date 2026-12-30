@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.insert;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.service.*;
@@ -34,7 +34,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertTransferScheduler {
+public class Transfer {
 
     private final InsertExternalInterfaceService insertExternalInterfaceService;
     private final TransportOrderService transportOrderService;
@@ -47,10 +47,10 @@ public class InsertTransferScheduler {
 //            lockAtMostFor = "PT1M",     // 작업 최장 소요시간 + 버퍼
 //            lockAtLeastFor = "PT5S")    // 최소 간격(선택)
     @Scheduled(fixedRate = 1000)
-    @SchedulerLock(name = "insertOrderDB2ToMSSQL",
+    @SchedulerLock(name = "transfer",
             lockAtMostFor = "PT10S",
             lockAtLeastFor = "PT0.9S") // 1초 주기에 맞춰 잠금이 풀리도록 0.9초 설정
-    public void insertOrderDB2ToMSSQL() {
+    public void transfer() {
         // 1단계 DB2에서 idocList를 가져온다. (DB2 트랜잭션)
 
         // 값이 존재한다면, 반복문 그리고 try catch 문

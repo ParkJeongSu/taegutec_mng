@@ -34,6 +34,25 @@ public class Equipment implements HasTransactionInfo {
     private String eventComment;
     private Long productionOrderId;
 
+
+    public void orderAssign(EquipmentOrderAssignCommand command) {
+        setLoadingCount(0);
+        setProcessCount(0);
+        setProductionOrderId(command.getProductionOrderId());
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+    }
+
+    public void processCompleted(EquipmentProcessCompletedCommand command) {
+        setLoadingCount(0);
+        setProcessCount(0);
+        setProductionOrderId(null);
+        if (command.getTransactionInfo() != null) {
+            this.apply(command.getTransactionInfo());
+        }
+    }
+
     public void communicationStateChange(CommunicationStateChangeCommand communicationStateChangeCommand){
         setCommunicationState(communicationStateChangeCommand.getCommunicationState().name());
         this.apply(communicationStateChangeCommand.getTransactionInfo());

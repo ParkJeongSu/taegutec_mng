@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.service.PortService;
@@ -29,7 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Profile({"scheduler"})
 @ConditionalOnProperty(name = "factory.type", havingValue = "powder")
-public class PowderLoadRequestScheduler {
+public class UnLoadRequest {
 
     private final RabbitTemplate rabbitTemplate;
     private final ObjectMapper objectMapper;
@@ -42,19 +42,17 @@ public class PowderLoadRequestScheduler {
      * 2) PEX로 LoadRequest 메시지 전송
      *
      * */
-    @Scheduled(fixedDelay = 5000) // 60초마다 실행
-    @SchedulerLock(name = "powderLoadRequestScheduler",
+    @Scheduled(fixedDelay = 60000) // 60초마다 실행
+    @SchedulerLock(name = "unLoadRequest",
             lockAtMostFor = "PT2M",     // 작업 최장 소요시간 + 버퍼
             lockAtLeastFor = "PT5S")    // 최소 간격(선택)
-    public void powderLoadRequestScheduler() {
+    public void unLoadRequest() {
 
-        List<Port> portList = portService.findByTransportState(PortTransportState.READY_TO_LOAD.getValue());
+        List<Port> portList = portService.findByTransportState(PortTransportState.READY_TO_UNLOAD.getValue());
         if(CollectionUtils.isNotEmpty(portList)){
             for(Port port : portList){
                 String transactionId = FormatUtils.generateTransactionId();
                 BaseMessage<LoadRequestBody> request = new BaseMessage<>();
-
-                request.setMessageName(MessageList.LOAD_REQUEST.getMessageName());
                 request.setTransactionId(transactionId);
                 request.setMessageFrom(SystemName.MNG.getValue());
                 request.setMessageOwner(SystemName.MNG.getValue());
@@ -62,6 +60,7 @@ public class PowderLoadRequestScheduler {
                 request.setEventTime(transactionId);
                 request.setResultMessage("");
                 request.setResultCode(ResultCode.OK.getValue());
+                request.setMessageName(MessageList.UNLOAD_REQUEST.getMessageName());
                 LoadRequestBody body = LoadRequestBody.builder()
                         .equipmentName(port.getEquipmentName())
                         .portName(port.getPortName())

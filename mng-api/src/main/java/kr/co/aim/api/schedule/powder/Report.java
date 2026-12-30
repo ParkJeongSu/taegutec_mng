@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import kr.co.aim.api.service.IfEventQueueService;
 import kr.co.aim.common.Utils.FormatUtils;
@@ -28,7 +28,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "powder")
-public class PowderReportScheduler {
+public class Report {
 
     private final IfEventQueueService ifEventQueueService;
 
@@ -36,10 +36,10 @@ public class PowderReportScheduler {
     private final JsonUtils jsonUtils;
 
     @Scheduled(fixedDelay = 5000) // 5초마다 실행
-    @SchedulerLock(name = "powderReportH2Trans",
+    @SchedulerLock(name = "report",
             lockAtMostFor = "PT2M",     // 작업 최장 소요시간 + 버퍼
             lockAtLeastFor = "PT5S")    // 최소 간격(선택)
-    public void powderReportH2Trans() {
+    public void report() {
 
         // 1단계 : EventLog 조회 MSSQL 트랜잭션 Ready 상태 조회후 PROCESSING 상태로 변경
 

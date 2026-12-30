@@ -11,8 +11,8 @@ public enum ProductionOrderState implements MetaDataEnum {
     ACCEPTED("ACCEPTED"),
     REJECTED("REJECTED"),
     PROCESS_REQUEST("PROCESS_REQUEST"),
-    PROCESS_COMPLETED("PROCESS_COMPLETED"),
-    REQUESTED("REQUESTED"),
+    ALLOCATED("ALLOCATED"),
+    ASSIGNED("ASSIGNED"),
     RELEASED("RELEASED"),
     COMPLETED("COMPLETED");
     private final String value;

@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import kr.co.aim.api.service.ProductionOrderService;
 import kr.co.aim.common.Utils.FormatUtils;
@@ -28,19 +28,19 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "powder")
-public class PowderOrderProcessScheduler {
+public class OrderProcessRequest {
 
     private final ProductionOrderService productionOrderService;
     private final RabbitTemplate rabbitTemplate;
 
     @Scheduled(fixedDelay = 5000)
     @SchedulerLock(
-            name = "powderOrderProcessRequest",
+            name = "orderProcessRequest",
             lockAtMostFor = "PT2M",
             lockAtLeastFor = "PT5S"
     )
     @Transactional
-    public void powderOrderProcessRequest() {
+    public void orderProcessRequest() {
 
         // 1. CREATED 상태의 ProductionOrder 조회
         //List<String> productionOrderState = new ArrayList<>();
@@ -65,7 +65,11 @@ public class PowderOrderProcessScheduler {
         for (ProductionOrder order : productionOrderList) {
             try {
                 // 2. 선점 처리를 위해 상태를 PROCESS_REQUEST로 변경
-                Optional<ProductionOrder> optionalProductionOrder = productionOrderService.updateOrderState(tx,order.getId(), ProductionOrderState.PROCESS_REQUEST.getValue());
+                Optional<ProductionOrder> optionalProductionOrder =
+                        productionOrderService.updateOrderState(
+                                tx,
+                                order.getId(),
+                                ProductionOrderState.PROCESS_REQUEST.getValue());
 
                 if(optionalProductionOrder.isPresent()){
                     // 3. MQ 메시지 생성 및 발송

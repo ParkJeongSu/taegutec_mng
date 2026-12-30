@@ -422,9 +422,8 @@ public class RawMaterialReceivingService {
         }
         ProductDef productDef = optionalProductDef.get();
 
-        // TODO : 아래 로직 체크 하기
         Map<String, String> params = new HashMap<>();
-        params.put("LOT_NAME",lotGroupName);
+        params.put("lotName",lotGroupName);
         lotName =  namingRuleService.generateName("LOT_NAME",params,tx.eventTime());
 
         LotCreateCommand command =

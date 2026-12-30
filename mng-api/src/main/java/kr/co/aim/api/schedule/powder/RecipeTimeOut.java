@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.powder;
 
 import kr.co.aim.api.service.CarrierService;
 import kr.co.aim.api.service.LotService;
@@ -26,7 +26,7 @@ import java.util.List;
 @RequiredArgsConstructor
 @Profile({"scheduler"})
 @ConditionalOnProperty(name = "factory.type", havingValue = "powder")
-public class PowderRecipeTimeOutScheduler {
+public class RecipeTimeOut {
 
     private final RabbitTemplate rabbitTemplate;
     private final LotService lotService;
@@ -37,10 +37,10 @@ public class PowderRecipeTimeOutScheduler {
      * MANTI 레시피 서버로 요청을 보낸 뒤 2분이 지나도록 Reply가 없는 캐리어를 구출하거나 이력을 재발행합니다.
      */
     @Scheduled(fixedDelay = 120000)
-    @SchedulerLock(name = "powderRecipeRequestTimeOut",
+    @SchedulerLock(name = "recipeTimeOut",
             lockAtMostFor = "PT1M45S",   // 스케줄 간격(2분)보다 살짝 작게 잡아 락 겹침 방지
             lockAtLeastFor = "PT10S")
-    public void powderRecipeRequestTimeOut() {
+    public void recipeTimeOut() {
         log.info("### MANTI Timeout Detection Scheduler Started ###");
 
         // 현재 시간 기준 2분 전 시점 계산 (Threshold)

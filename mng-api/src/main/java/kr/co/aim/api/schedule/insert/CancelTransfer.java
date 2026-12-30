@@ -1,4 +1,4 @@
-package kr.co.aim.api.schedule;
+package kr.co.aim.api.schedule.insert;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kr.co.aim.api.service.InsertExternalInterfaceService;
@@ -9,7 +9,6 @@ import kr.co.aim.common.enums.*;
 import kr.co.aim.common.format.TransportOrderRequestBody;
 import kr.co.aim.common.format.request.BaseMessage;
 import kr.co.aim.common.record.TransactionInfo;
-import kr.co.aim.domain.command.TransportOrderCreateCommand;
 import kr.co.aim.domain.model.TransportOrder;
 import kr.co.aim.domain.repository.TransportOrderRepository;
 import kr.co.aim.infra.config.RabbitConfig;
@@ -21,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -37,7 +35,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Profile("scheduler")
 @ConditionalOnProperty(name = "factory.type", havingValue = "insert")
-public class InsertCancelTransferScheduler {
+public class CancelTransfer {
 
     private final InsertExternalInterfaceService insertExternalInterfaceService;
     private final TransportOrderRepository transportOrderRepository;
@@ -51,10 +49,10 @@ public class InsertCancelTransferScheduler {
 //            lockAtMostFor = "PT1M",     // 작업 최장 소요시간 + 버퍼
 //            lockAtLeastFor = "PT5S")    // 최소 간격(선택)
     @Scheduled(fixedRate = 1000)
-    @SchedulerLock(name = "insertCancelOrderDB2ToMSSQL",
+    @SchedulerLock(name = "cancelTransfer",
             lockAtMostFor = "PT10S",
             lockAtLeastFor = "PT0.9S") // 1초 주기에 맞춰 잠금이 풀리도록 0.9초 설정
-    public void insertCancelOrderDB2ToMSSQL() {
+    public void cancelTransfer() {
         // 1단계 DB2에서 idocList를 가져온다. (DB2 트랜잭션)
 
         // 값이 존재한다면, 반복문 그리고 try catch 문

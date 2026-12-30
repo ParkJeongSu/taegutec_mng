@@ -42,6 +42,8 @@ public enum MessageList {
     RECIPE_TIME_OUT_REQUEST("RecipeTimeOutRequest"),
     COMMUNICATION_STATE_REPORT("CommunicationStateReport"),
     COMMUNICATION_STATE_CHANGED("CommunicationStateChanged"),
+    EQUIPMENT_COMPLETED_CHECK("EquipmentCompletedCheck"),
+    EQUIPMENT_ASSIGN("EquipmentAssign"),
     EQUIPMENT_STATE_REPORT("EquipmentStateReport"),
     EQUIPMENT_STATE_CHANGED("EquipmentStateChanged"),
     PORT_STATE_REPORT("PortStateReport"),
