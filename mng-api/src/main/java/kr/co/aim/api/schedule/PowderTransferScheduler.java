@@ -6,7 +6,6 @@ import kr.co.aim.api.vo.powder.ops.H2TransPReportVo;
 import kr.co.aim.common.Utils.FormatUtils;
 import kr.co.aim.common.Utils.JsonUtils;
 import kr.co.aim.common.enums.*;
-import kr.co.aim.common.format.OrderCreateRequestBody;
 import kr.co.aim.common.format.ProductionOrderBody;
 import kr.co.aim.common.format.request.BaseMessage;
 import kr.co.aim.common.record.TransactionInfo;
@@ -49,10 +48,10 @@ public class PowderTransferScheduler {
     private final RabbitTemplate rabbitTemplate;
     private final JsonUtils jsonUtils;
 
-    @Scheduled(fixedDelay = 5000) // 5초마다 실행
+    @Scheduled(fixedRate = 1000)
     @SchedulerLock(name = "powderOrderDB2ToMSSQL",
-            lockAtMostFor = "PT2M",     // 작업 최장 소요시간 + 버퍼
-            lockAtLeastFor = "PT5S")    // 최소 간격(선택)
+            lockAtMostFor = "PT10S",
+            lockAtLeastFor = "PT0.9S") // 1초 주기에 맞춰 잠금이 풀리도록 0.9초 설정
     public void powderOrderDB2ToMSSQL() {
         // 1단계 DB2에서 idocList를 가져온다. (DB2 트랜잭션)
 
@@ -80,6 +79,8 @@ public class PowderTransferScheduler {
                 // Part
                 if(Objects.equals(idocEntity.getIdocTypId(), ProductionOrderType.PART.getCode())){
                     createPart(idocEntity);
+                    // 정상적으로 수행했기 때문에, errorCode (60 : processed)와 dtimemode를 수정
+                    powderExternalInterfaceService.transferCompleted(idocEntity.getLineId());
                 }
                 else{
                     // H2OrderMPEntity 조회 및 List<H2OrderDPEntity> 조회 by IdocId
@@ -96,13 +97,16 @@ public class PowderTransferScheduler {
 
                         productionOrder = productionOrderService.createProductionOrder(productionOrder);
 
+                        // TODO : 하나의 IDOC 에는 하나의 H2ORDERD 인지 확인하기
+                        // 정상적으로 수행했기 때문에, errorCode (60 : processed)와 dtimemode를 수정
+                        powderExternalInterfaceService.transferCompleted(idocEntity.getLineId());
+
                         // ProductionOrder 에 대한 Validation
                         sendProductionOrderValidationToPEX(transactionInfo,productionOrder);
                     }
-                }
 
-                // 정상적으로 수행했기 때문에, errorCode (60 : processed)와 dtimemode를 수정
-                powderExternalInterfaceService.transferCompleted(idocEntity.getLineId());
+
+                }
 
             } catch (Exception e) {
                 // 만일 transfer 도중 문제가 생겼다면
@@ -118,24 +122,31 @@ public class PowderTransferScheduler {
         String galOrderId = "";
         String orderId = "";
         String orderLineNumber = "";
-        String lotName = "";
+        String lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";;
         String materialLotName = "";
         String productionOrderState = ProductionOrderState.CREATED.getValue();
+        String lotGroupName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";;
+        String galKey = h2OrderDPEntity.getGalKey();
+        String itemName = h2OrderDPEntity.getCPartId();
+        Long idocId = idocPEntity.getLineId();
+        Long h2OrderDpLineId = h2OrderDPEntity.getLineId();
+        String equipmentName = h2OrderDPEntity.getMachine();
+        BigDecimal planQuantity = h2OrderDPEntity.getQty();
 
         if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.MATERIAL_INBOUND.getCode())) {
             // 원자재 입고
             productionOrderType = ProductionOrderType.MATERIAL_INBOUND.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
             materialLotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRefLot()) ? h2OrderDPEntity.getRefLot().toString() : "";
-            productionOrderState = ProductionOrderState.RELEASED.getValue();
+            // TODO: 왜 원자재 입고는 RELEASED 부터 시작하게 만들었는지 분석하기
+            // 우선은 CREATED 상태로 개발
+            // productionOrderState = ProductionOrderState.RELEASED.getValue();
         }
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.OUTBOUND.getCode())) {
             // 출하
             productionOrderType = ProductionOrderType.OUTBOUND.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -144,7 +155,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.UNPACKING.getCode())) {
             // 해포
             productionOrderType = ProductionOrderType.UNPACKING.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -153,7 +163,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.PRODUCTION_ISSUE.getCode())) {
             // MATERIAL_ISSUE
             productionOrderType = ProductionOrderType.PRODUCTION_ISSUE.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
             materialLotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRefLot()) ? h2OrderDPEntity.getRefLot().toString() : "";
@@ -161,7 +170,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.PRODUCTION.getCode())) {
             // 조업
             productionOrderType = ProductionOrderType.PRODUCTION.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -170,7 +178,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.RRN_REPLY.getCode())) {
             // RRN_REPLY
             productionOrderType = ProductionOrderType.RRN_REPLY.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getNextRrn()) ? h2OrderDPEntity.getNextRrn().toString() : "";
@@ -179,7 +186,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.ENTER_TO_STOCK.getCode())) {
             // ENTER_TO_STOCK
             productionOrderType = ProductionOrderType.ENTER_TO_STOCK.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -188,7 +194,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.PACKING_ISSUE.getCode())) {
             // PACKING_ISSUE
             productionOrderType = ProductionOrderType.PACKING_ISSUE.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -197,7 +202,6 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.PACKING.getCode())) {
             // PACKING
             productionOrderType = ProductionOrderType.PACKING.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
@@ -206,11 +210,12 @@ public class PowderTransferScheduler {
         else if (Objects.equals(idocPEntity.getIdocTypId(), ProductionOrderType.CHANGE_RRN.getCode())) {
             // CHANGE_RRN
             productionOrderType = ProductionOrderType.CHANGE_RRN.getValue();
-            lotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getLot()) ? h2OrderDPEntity.getLot().toString() : "";
             orderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCOrderId()) ? h2OrderDPEntity.getCOrderId() : "";
             galOrderId = ObjectUtils.isNotEmpty(h2OrderDPEntity.getCmoord()) ? h2OrderDPEntity.getCmoord().toString() : "";
             orderLineNumber = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRrn()) ? h2OrderDPEntity.getRrn().toString() : "";
             materialLotName = ObjectUtils.isNotEmpty(h2OrderDPEntity.getRefLot()) ? h2OrderDPEntity.getRefLot().toString() : "";
+        }else{
+            throw new RuntimeException("not Exist IdocTypId");
         }
 
         // Production Order 생성
@@ -219,20 +224,22 @@ public class PowderTransferScheduler {
                 .orderId(orderId)
                 .orderLineNumber(orderLineNumber)
                 .lotName(lotName)
-                .itemName(h2OrderDPEntity.getCPartId())
-                .idocId(idocPEntity.getLineId())
-                .h2OrderDpLineId(h2OrderDPEntity.getLineId())
-                .galKey(h2OrderDPEntity.getGalKey())
+                .lotGroupName(lotGroupName)
+                .itemName(itemName)
+                .idocId(idocId)
+                .h2OrderDpLineId(h2OrderDpLineId)
+                .galKey(galKey)
                 .productionOrderType(productionOrderType)
                 .productionOrderState(productionOrderState)
                 .holdState(HoldState.NOT_ON_HOLD.getValue())
-                .equipmentName(h2OrderDPEntity.getMachine())
-                .planQuantity(h2OrderDPEntity.getQty())
+                .equipmentName(equipmentName)
+                .planQuantity(planQuantity)
                 .releasedQuantity(BigDecimal.ZERO)
                 .startedQuantity(BigDecimal.ZERO)
                 .endedQuantity(BigDecimal.ZERO)
                 .scrappedQuantity(BigDecimal.ZERO)
                 .galOrderId(galOrderId)
+                .dueDate(transactionInfo.eventTime())
                 .materialLotName(materialLotName)
                 .createTime(transactionInfo.eventTime())
                 .createUser(SystemName.MNG.getValue())
@@ -337,66 +344,5 @@ public class PowderTransferScheduler {
         rabbitTemplate.convertAndSend( RabbitConfig.EXCHANGE_PEX,RabbitConfig.ROUTING_PEX, request );
         log.info("Send Completed");
     }
-
-    private void sendToWMS(TransactionInfo transactionInfo,ProductionOrder productionOrder){
-        // 메시지 전송
-        String transactionId = FormatUtils.getTransactionId(transactionInfo.eventTime());
-
-        BaseMessage<OrderCreateRequestBody> request = new BaseMessage<>();
-        request.setMessageFrom(SystemName.MNG.getValue());
-        request.setMessageOwner(SystemName.MNG.getValue());
-        request.setMessageTo(SystemName.MNG.getValue());
-        request.setEventTime(transactionId);
-        request.setResultMessage("");
-        request.setResultCode(ResultCode.OK.getValue());
-        request.setTransactionId(transactionId);
-        request.setMessageName(MessageList.TRANSPORT_ORDER_REQUEST.getMessageName());
-        ProductionOrderBody order =
-                ProductionOrderBody
-                        .builder()
-                        .id(productionOrder.getId())
-                        .orderId(productionOrder.getOrderId())
-                        .orderLineNumber(productionOrder.getOrderLineNumber())
-                        .lotName(productionOrder.getLotName())
-                        .description(productionOrder.getDescription())
-                        .itemName(productionOrder.getItemName())
-                        .recipeName(productionOrder.getRecipeName())
-                        .carrierName(productionOrder.getCarrierName())
-                        .idocId(productionOrder.getIdocId())
-                        .h2OrderDpLineId(productionOrder.getH2OrderDpLineId())
-                        .galKey(productionOrder.getGalKey())
-                        .productionOrderType(productionOrder.getProductionOrderType())
-                        .productionOrderState(productionOrder.getProductionOrderState())
-                        .reportState(productionOrder.getReportState())
-                        .holdState(productionOrder.getHoldState())
-                        .reasonCode(productionOrder.getReasonCode())
-                        .equipmentName(productionOrder.getEquipmentName())
-                        .planQuantity(productionOrder.getPlanQuantity())
-                        .releasedQuantity(productionOrder.getReleasedQuantity())
-                        .startedQuantity(productionOrder.getStartedQuantity())
-                        .endedQuantity(productionOrder.getEndedQuantity())
-                        .scrappedQuantity(productionOrder.getScrappedQuantity())
-                        .createTime(productionOrder.getCreateTime())
-                        .releaseTime(productionOrder.getReleaseTime())
-                        .completeTime(productionOrder.getCompleteTime())
-                        .validationTime(productionOrder.getValidationTime())
-                        .createUser(productionOrder.getCreateUser())
-                        .releaseUser(productionOrder.getReleaseUser())
-                        .completeUser(productionOrder.getCompleteUser())
-                        .dueDate(productionOrder.getDueDate())
-                        .eventName(productionOrder.getEventName())
-                        .eventTime(productionOrder.getEventTime())
-                        .eventUser(productionOrder.getEventUser())
-                        .eventComment(productionOrder.getEventComment())
-                        .build();
-
-        request.getBody().getOrderList().add(order);
-        jsonUtils.writePrettyJson(request);
-
-        // 5. String 으로 변환된 메시지 reply
-        rabbitTemplate.convertAndSend( RabbitConfig.EXCHANGE_WMS,RabbitConfig.ROUTING_WMS, request );
-        log.info("Send Completed");
-    }
-
 
 }

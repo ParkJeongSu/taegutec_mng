@@ -14,6 +14,7 @@ public class ProductionOrderBody {
     private Long id;
     private String orderId;
     private String orderLineNumber;
+    private String lotGroupName;
     private String lotName;
     private String description;
     private String itemName;

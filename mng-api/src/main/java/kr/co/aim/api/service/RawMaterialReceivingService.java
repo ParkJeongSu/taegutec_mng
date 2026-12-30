@@ -23,6 +23,7 @@ import kr.co.aim.infra.persistence.mapper.LotMapper;
 import kr.co.aim.infra.persistence.mapper.LotGroupMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
@@ -35,10 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -51,6 +49,7 @@ public class RawMaterialReceivingService {
     private final CarrierRepository carrierRepository;
     private final CarrierDefRepository carrierDefRepository;
     private final ProductDefRepository productDefRepository;
+    private final ZoneMappingRepository zoneMappingRepository;
     private final TransportJobService transportJobService;
     private final LotGroupMapper lotGroupMapper;
     private final LotMapper lotMapper;
@@ -343,32 +342,34 @@ public class RawMaterialReceivingService {
     @Transactional(value = "mssqlTransactionManager")
     public Page<ProductionOrderResponse> bindPalletAndBagAndTransportJobRequest(PalletBagBindingAndTransferRequest request) {
         // 비즈니스 로직
-        // 1. LotName 존재 Validation
-        // 2. Carrier 존재 Validation
-        // 3. Lot 데이터 존재 Validation
-        // 4. WCS에 반송 요청
-        // 5. 반환
-
+        // 1. lotGroupName Create (if Not Exist)
+        // 2. 신규 lot 발권 (BY FIBC BAG)
+        // 3. Carrier 존재 Validation
+        // 4. Find Zone By ItemName
+        // 5. WCS에 반송 요청
+        // 6. 반환
         String messageName = MessageList.BAG_ON_PALLET.getMessageName();
         Long id = request.getId();
         String orderId = request.getOrderId();
-        String lotName = request.getLotName();
+        String lotGroupName = "";
+        String lotName = "";
         String itemName = request.getItemName();
         String carrierName = request.getCarrierName();
         BigDecimal quantity = request.getQuantity();
         String eventUser = request.getEventUser();
         String eventComment = request.getEventComment();
 
-
+        // 입고대
         String sourceEquipmentName = "";
         String sourceZoneName = "";
         String sourcePositionType = "";
         String sourcePositionName = "";
+        // 창고
         String destinationEquipmentName = "";
-        String destinationZoneName = "";
+        String destinationZoneName = "A"; // defaultZoneName
         String destinationPositionType = "";
         String destinationPositionName = "";
-
+        TransactionInfo tx = TransactionInfo.now(EventName.BIND_PALLET_BAG.getValue(), eventUser, eventComment);
         Optional<ProductionOrder> optionalProductionOrder = productionOrderRepository.findById(id);
 
         if(optionalProductionOrder.isEmpty()) {
@@ -376,12 +377,30 @@ public class RawMaterialReceivingService {
         }
 
         ProductionOrder productionOrder = optionalProductionOrder.get();
+        lotGroupName =  productionOrder.getLotGroupName();
 
-        Optional<LotGroup> optionalLotGroup = lotGroupRepository.findByLotGroupName(lotName);
+        Optional<LotGroup> optionalLotGroup = lotGroupRepository.findByLotGroupName(lotGroupName);
+        LotGroup lotGroup;
         if(optionalLotGroup.isEmpty()) {
-            throw new RuntimeException("lot not found");
+            // lotGroup 생성
+            LotGroupCreateCommand lotGroupCreateCommand =
+                    LotGroupCreateCommand
+                            .builder()
+                            .transactionInfo(tx)
+                            .lotGroupName(lotGroupName)
+                            .originalLotGroupName(lotGroupName)
+                            .lotGroupStatus(LotGroupStatus.STOCK.getValue())
+                            .itemId(productionOrder.getItemName())
+                            .totalQuantity(productionOrder.getPlanQuantity())
+                            .holdState(HoldState.NOT_ON_HOLD.getValue())
+                            .build();
+            lotGroup = LotGroup.create(lotGroupCreateCommand);
+            lotGroup = lotGroupRepository.save(lotGroup);
+            LotGroupHistoryEntity lotGroupMapperHistoryEntity = lotGroupMapper.toHistoryEntity(lotGroup);
+            historyService.saveHistory(lotGroupMapperHistoryEntity);
+        }else{
+            lotGroup = optionalLotGroup.get();
         }
-        LotGroup lotGroup = optionalLotGroup.get();
 
         Optional<Carrier> optionalCarrier = carrierRepository.findByCarrierName(carrierName);
 
@@ -403,20 +422,28 @@ public class RawMaterialReceivingService {
         }
         ProductDef productDef = optionalProductDef.get();
 
-        TransactionInfo tx = TransactionInfo.now(EventName.BIND_PALLET_BAG.getValue(), eventUser, eventComment);
+        // TODO : 아래 로직 체크 하기
+        Map<String, String> params = new HashMap<>();
+        params.put("LOT_NAME",lotGroupName);
+        lotName =  namingRuleService.generateName("LOT_NAME",params,tx.eventTime());
+
         LotCreateCommand command =
                 LotCreateCommand
                         .builder()
                         .transactionInfo(tx)
-                        .lotName(productionOrder.getLotName())
+                        .lotName(lotName)
+                        .lotGroupName(lotGroupName)
+                        .lotGroupId(lotGroup.getId())
                         .carrierName(carrier.getCarrierName())
                         .orderId(productionOrder.getOrderId())
                         .orderLineNumber(productionOrder.getOrderLineNumber())
                         .productionOrderId(productionOrder.getId())
-                        .productionStatus(ProductionStatus.WAIT.getValue())
+                        .lotStatus(LotStatus.STOCK.getValue())
+                        .productionStatus(ProductionStatus.ALLOCATED.getValue())
                         .processStatus(ProcessStatus.WAIT.getValue())
                         .quantity(quantity)
-                        .galQuantity(productDef.getDefaultReceiveQuantity())
+                        .galQuantity(quantity)
+                        .createTime(tx.eventTime())
                         .holdState(HoldState.NOT_ON_HOLD.getValue())
                         .build();
 
@@ -425,6 +452,13 @@ public class RawMaterialReceivingService {
         LotHistoryEntity historyEntity = lotMapper.toHistoryEntity(lot);
         historyService.saveHistory(historyEntity);
 
+
+        List<String> itemNames = new ArrayList<>();
+        itemNames.add(itemName);
+        List<ZoneMapping> mappings = zoneMappingRepository.findByItemNameIn(itemNames);
+        if(ObjectUtils.isNotEmpty(mappings)) {
+            destinationZoneName = mappings.get(0).getZoneName();
+        }
 
         String transactionId = FormatUtils.getTransactionId(tx.eventTime());
         String transportJobName = namingRuleService.getTransportJobName(SystemName.MNG.getValue(), tx.eventTime());
@@ -466,6 +500,21 @@ public class RawMaterialReceivingService {
                 RabbitConfig.EXCHANGE_WCS,
                 RabbitConfig.ROUTING_WCS,
                 request );
+
+        // powder EventQueue
+        try{
+            PowderEventQueueReportVo powderEventQueueReportVo
+                    = PowderEventQueueReportVo
+                    .builder()
+                    .messageName(messageName)
+                    .productionOrder(productionOrder)
+                    .tx(tx)
+                    .build();
+            factoryIfEventQueueStrategy.enqueueIfEventQueue(powderEventQueueReportVo);
+        }
+        catch(Exception e){
+            log.error("EventQueue enqueue error",e);
+        }
 
         // 재조회 ProductionOrder
         ProductionOrderResponse result = ProductionOrderResponse.fromOrder(productionOrder);

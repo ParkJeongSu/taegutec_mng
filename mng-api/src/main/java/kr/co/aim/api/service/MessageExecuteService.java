@@ -526,6 +526,7 @@ public class MessageExecuteService {
         Long id = message.getBody().getId();
         String resultCode= "";
         String productionOrderState = "";
+        String reportState = "";
 
         Optional<ProductionOrder> optionalProductionOrder =  productionOrderRepository.findById(id);
         ProductionOrder productionOrder = null;
@@ -542,9 +543,11 @@ public class MessageExecuteService {
 
             resultCode = ResultCode.OK.getValue();
             productionOrderState = ProductionOrderState.ACCEPTED.getValue();
+            reportState = GALProductionStatus.ACCEPT.getValue();
         }catch (Exception e){
             resultCode = ResultCode.NG.getValue();
             productionOrderState = ProductionOrderState.REJECTED.getValue();
+            reportState = GALProductionStatus.ERROR.getValue();
         }
 
         ProductionOrderUpdateStateCommand command =
@@ -552,6 +555,7 @@ public class MessageExecuteService {
                         .builder()
                         .transactionInfo(tx)
                         .productionOrderState(productionOrderState)
+                        .reportState(reportState)
                         .build();
 
         productionOrder.updateState(command);

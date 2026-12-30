@@ -142,6 +142,7 @@ public class ProductionOrder implements HasTransactionInfo {
     public void updateState(ProductionOrderUpdateStateCommand command){
         apply(command.getTransactionInfo());
         setProductionOrderState(command.getProductionOrderState());
+        if (command.getReportState() != null) setReportState(command.getReportState());
     }
 
     public void processJobStarted(ProcessJobStartedCommand command){

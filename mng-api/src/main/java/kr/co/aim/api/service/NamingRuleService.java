@@ -1,6 +1,7 @@
 package kr.co.aim.api.service;
 
 import kr.co.aim.common.enums.NamingRuleItemType;
+import kr.co.aim.common.enums.ResetCycle;
 import kr.co.aim.domain.model.NamingRuleDef;
 import kr.co.aim.domain.model.NamingRuleItem;
 import kr.co.aim.domain.repository.NamingRuleDefRepository;
@@ -117,13 +118,13 @@ public class NamingRuleService {
             return currentPrefix;
         }
         String cycle = resetCycle.trim().toUpperCase();
-        if ("DAILY".equals(cycle)) {
+        if (ResetCycle.DAILY.getValue().equals(cycle)) {
             return baseTime.format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        } else if ("MONTHLY".equals(cycle)) {
+        } else if (ResetCycle.MONTHLY.getValue().equals(cycle)) {
             return baseTime.format(DateTimeFormatter.ofPattern("yyyyMM"));
-        } else if ("NONE".equals(cycle)) {
+        } else if (ResetCycle.NONE.getValue().equals(cycle)) {
             return "GLOBAL";
-        } else if ("BY_PREFIX".equals(cycle)) {
+        } else if (ResetCycle.BY_PREFIX.getValue().equals(cycle)) {
             return currentPrefix;
         }
         return currentPrefix;

@@ -11,4 +11,5 @@ import lombok.RequiredArgsConstructor;
 public class ProductionOrderUpdateStateCommand {
     private final TransactionInfo transactionInfo;
     private final String productionOrderState;
+    private final String reportState;
 }

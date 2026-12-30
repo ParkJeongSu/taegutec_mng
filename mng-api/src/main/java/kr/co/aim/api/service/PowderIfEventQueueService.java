@@ -8,7 +8,11 @@ import kr.co.aim.api.vo.powder.ops.PowderEventQueueReportVo;
 import kr.co.aim.common.enums.*;
 import kr.co.aim.common.record.TransactionInfo;
 import kr.co.aim.domain.command.IfEventQueueCreateCommand;
+import kr.co.aim.domain.command.ProductionOrderUpdateStateCommand;
 import kr.co.aim.domain.model.*;
+import kr.co.aim.domain.repository.ProductionOrderRepository;
+import kr.co.aim.infra.persistence.entity.ProductionOrderHistoryEntity;
+import kr.co.aim.infra.persistence.mapper.ProductionOrderMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -32,6 +36,9 @@ public class PowderIfEventQueueService implements FactoryIfEventQueueStrategy {
 
     private final ObjectMapper objectMapper;
     private final IfEventQueueService ifEventQueueService;
+    private final ProductionOrderRepository productionOrderRepository;
+    private final HistoryService historyService;
+    private final ProductionOrderMapper productionOrderMapper;
 
     @Override
     @Transactional(value = "mssqlTransactionManager",propagation = Propagation.REQUIRES_NEW)
@@ -226,28 +233,94 @@ public class PowderIfEventQueueService implements FactoryIfEventQueueStrategy {
             throw new RuntimeException("production Order is null");
         }
 
-        String eventType = GALProductionStatus.FIBC_ON_PALLET.name();
-        String transactionCode = GALProductionStatus.FIBC_ON_PALLET.getValue();;
+        if(StringUtils.equals(GALProductionStatus.ACCEPT.getValue(),productionOrder.getReportState())){
+            String eventType = GALProductionStatus.RELEASE.name();
+            String transactionCode = GALProductionStatus.RELEASE.getValue();;
 
-        IfEventQueueDto dto = IfEventQueueDto
-                .builder()
-                .productionOrderId(productionOrder.getId().toString())
-                .messageName(messageName)
-                .eventType(eventType)
-                .transactionCode(transactionCode)
-                .idocId(productionOrder.getIdocId().toString())
-                .orderId(productionOrder.getOrderId())
-                .orderLineNumber(productionOrder.getOrderLineNumber())
-                .quantity(productionOrder.getPlanQuantity())
-                .orderType(productionOrder.getProductionOrderType())
-                .galKey(productionOrder.getGalKey())
-                .lotName(productionOrder.getLotName())
-                .itemName(productionOrder.getItemName())
-                .resultStatus("")
-                .errorReason("")
-                .build();
+            IfEventQueueDto dto1 = IfEventQueueDto
+                    .builder()
+                    .productionOrderId(productionOrder.getId().toString())
+                    .messageName(messageName)
+                    .eventType(eventType)
+                    .transactionCode(transactionCode)
+                    .idocId(productionOrder.getIdocId().toString())
+                    .orderId(productionOrder.getOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .quantity(productionOrder.getPlanQuantity())
+                    .orderType(productionOrder.getProductionOrderType())
+                    .galKey(productionOrder.getGalKey())
+                    .lotName(productionOrder.getLotName())
+                    .itemName(productionOrder.getItemName())
+                    .resultStatus("")
+                    .errorReason("")
+                    .build();
 
-        ifEventQueueDtoList.add(dto);
+            ifEventQueueDtoList.add(dto1);
+
+            eventType = GALProductionStatus.FIBC_ON_PALLET.name();
+            transactionCode = GALProductionStatus.FIBC_ON_PALLET.getValue();;
+
+            IfEventQueueDto dto2 = IfEventQueueDto
+                    .builder()
+                    .productionOrderId(productionOrder.getId().toString())
+                    .messageName(messageName)
+                    .eventType(eventType)
+                    .transactionCode(transactionCode)
+                    .idocId(productionOrder.getIdocId().toString())
+                    .orderId(productionOrder.getOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .quantity(productionOrder.getPlanQuantity())
+                    .orderType(productionOrder.getProductionOrderType())
+                    .galKey(productionOrder.getGalKey())
+                    .lotName(productionOrder.getLotName())
+                    .itemName(productionOrder.getItemName())
+                    .resultStatus("")
+                    .errorReason("")
+                    .build();
+
+            ifEventQueueDtoList.add(dto2);
+        }
+        else{
+            String eventType = GALProductionStatus.FIBC_ON_PALLET.name();
+            String transactionCode = GALProductionStatus.FIBC_ON_PALLET.getValue();;
+
+            IfEventQueueDto dto = IfEventQueueDto
+                    .builder()
+                    .productionOrderId(productionOrder.getId().toString())
+                    .messageName(messageName)
+                    .eventType(eventType)
+                    .transactionCode(transactionCode)
+                    .idocId(productionOrder.getIdocId().toString())
+                    .orderId(productionOrder.getOrderId())
+                    .orderLineNumber(productionOrder.getOrderLineNumber())
+                    .quantity(productionOrder.getPlanQuantity())
+                    .orderType(productionOrder.getProductionOrderType())
+                    .galKey(productionOrder.getGalKey())
+                    .lotName(productionOrder.getLotName())
+                    .itemName(productionOrder.getItemName())
+                    .resultStatus("")
+                    .errorReason("")
+                    .build();
+
+            ifEventQueueDtoList.add(dto);
+        }
+
+        String productionOrderState = ProductionOrderState.RELEASED.getValue();
+        String reportState = GALProductionStatus.FIBC_ON_PALLET.getValue();
+
+        ProductionOrderUpdateStateCommand command =
+                ProductionOrderUpdateStateCommand
+                        .builder()
+                        .transactionInfo(tx)
+                        .productionOrderState(productionOrderState)
+                        .reportState(reportState)
+                        .build();
+
+        productionOrder.updateState(command);
+        productionOrder = productionOrderRepository.save(productionOrder);
+        ProductionOrderHistoryEntity historyEntity = productionOrderMapper.toHistoryEntity(productionOrder);
+        historyService.saveHistory(historyEntity);
+
         return  ifEventQueueDtoList;
     }
 
